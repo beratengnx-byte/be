@@ -3,14 +3,13 @@ import {
   BookOpen,
   Camera,
   CheckCircle2,
+  ChevronRight,
   Compass,
   Flame,
   GraduationCap,
   Layers,
   Mic,
   Play,
-  Sparkles,
-  Target,
   Trophy,
 } from 'lucide-react';
 import { CURRICULUM_UNITS } from '../data/curriculum';
@@ -41,6 +40,36 @@ interface HomeDashboardViewProps {
   onOpenCertificate: () => void;
   onOpenLookup: () => void;
   onStartExam: () => void;
+}
+
+function GoalRing({ pct, done }: { pct: number; done: boolean }) {
+  const r = 52;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
+      <circle
+        cx="60"
+        cy="60"
+        r={r}
+        fill="none"
+        strokeWidth="10"
+        className="stroke-slate-200 dark:stroke-slate-800"
+      />
+      <circle
+        cx="60"
+        cy="60"
+        r={r}
+        fill="none"
+        strokeWidth="10"
+        strokeLinecap="round"
+        strokeDasharray={c}
+        strokeDashoffset={c - (c * pct) / 100}
+        className={`transition-[stroke-dashoffset] duration-700 ${
+          done ? 'stroke-gold-400' : 'stroke-sky-600 dark:stroke-sky-400'
+        }`}
+      />
+    </svg>
+  );
 }
 
 export function HomeDashboardView({
@@ -80,70 +109,91 @@ export function HomeDashboardView({
         : completedUnitsB1;
 
   const nextUnit = units.find((u) => !completedInLevel.includes(u.id)) || units[0];
+  const allDone = units.length > 0 && units.every((u) => completedInLevel.includes(u.id));
+  const levelPct = Math.min(
+    100,
+    Math.round((completedInLevel.length / Math.max(1, units.length)) * 100)
+  );
   const dailyPct = Math.min(100, Math.round((todayXp / Math.max(10, dailyGoalXp)) * 100));
+  const goalReached = dailyPct >= 100;
 
-  const levelSummaries: {
-    lvl: AppLevel;
-    title: string;
-    done: number;
-    total: number;
-  }[] = [
-    { lvl: 'A1', title: 'Sıfırdan A1 Temel', done: completedUnitsA1.length, total: 18 },
-    { lvl: 'A2', title: 'A2 Orta-Başlangıç', done: completedUnitsA2.length, total: 18 },
-    { lvl: 'B1', title: 'B1 İş, Yaşam & Goethe', done: completedUnitsB1.length, total: 18 },
+  const levelSummaries: { lvl: AppLevel; done: number; total: number }[] = [
+    { lvl: 'A1', done: completedUnitsA1.length, total: CURRICULUM_UNITS.length },
+    { lvl: 'A2', done: completedUnitsA2.length, total: A2_CURRICULUM_UNITS.length },
+    { lvl: 'B1', done: completedUnitsB1.length, total: B1_CURRICULUM_UNITS.length },
   ];
 
-  const getBadgeTone = (accent: string, unlocked: boolean) => {
-    if (!unlocked) {
-      return 'border-slate-200 bg-slate-50/60 opacity-55 dark:border-slate-800 dark:bg-slate-900/40';
-    }
-    switch (accent) {
-      case 'emerald':
-        return 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/35';
-      case 'amber':
-        return 'border-amber-300 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/35';
-      case 'rose':
-        return 'border-rose-300 bg-rose-50/70 dark:border-rose-800 dark:bg-rose-950/35';
-      case 'violet':
-        return 'border-violet-300 bg-violet-50/70 dark:border-violet-800 dark:bg-violet-950/35';
-      default:
-        return 'border-sky-300 bg-sky-50/70 dark:border-sky-800 dark:bg-sky-950/35';
-    }
-  };
+  const tools = [
+    {
+      icon: Mic,
+      title: 'Canlı Sesli Partner',
+      desc: 'Gerçek zamanlı Almanca diyalog ve anlık ses dalgası',
+      onClick: () => onNavigateTab('dialogues'),
+    },
+    {
+      icon: Camera,
+      title: 'Mektup & Tabela Tarayıcı',
+      desc: 'Fotoğraf yükle, Türkçe özet ve resmi evrak analizi al',
+      onClick: () => onNavigateTab('dialogues'),
+    },
+    {
+      icon: BookOpen,
+      title: 'Çekim & İsim Hali Sözlüğü',
+      desc: '4 hal (Nom/Akk/Dat/Gen) ve fiil zaman çekimleri',
+      onClick: () => onOpenLookup(),
+    },
+    {
+      icon: Layers,
+      title: `${level} Temeller & Partikeller`,
+      desc: 'Alfabe, sayılar, tarihler, vurgu ve doch/mal/halt',
+      onClick: () => onNavigateTab('basics'),
+    },
+  ];
 
   return (
     <section className="space-y-8">
       <div className="grid gap-6 lg:grid-cols-[1.45fr_1fr]">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-sky-700 dark:text-sky-400">
-            <span>DeutschAkademie · Sıfırdan A1–B1 Almanca Üssü</span>
+        {/* Kaldığın yerden devam: sayfanın tek "büyük" öğesi */}
+        <div className="brand-hero relative overflow-hidden rounded-3xl p-6 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-sky-200">
+            <span>Aktif kur: {level}</span>
             {placementLevel && (
-              <span className="font-mono-tabular">Tespit Seviyesi: {placementLevel}</span>
+              <span className="font-mono-tabular">Tespit edilen seviye: {placementLevel}</span>
             )}
           </div>
 
-          <h1 className="font-display mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100">
-            Sıfırdan B1’e Adım Adım, Sınav & Gerçek Yaşam Odaklı
+          <h1 className="font-display mt-5 text-3xl leading-tight font-bold sm:text-4xl">
+            {allDone ? `${level} kurunu tamamladın` : `Ünite ${nextUnit.num}: ${nextUnit.title}`}
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-            Aktif kurunuz <strong className="text-slate-900 dark:text-slate-100">{level}</strong>.
-            Sıradaki ünitenizden devam edin, aralıklı tekrar (SRS) ile kelimeleri kalıcı hale
-            getirin veya süreli Goethe sınav simülasyonuna girin.
+          <p className="mt-3 max-w-xl text-base leading-relaxed text-sky-100/90">
+            {allDone
+              ? 'Üniteleri tekrar edebilir, kelime kartlarıyla pekiştirebilir ya da süreli Goethe sınavını deneyebilirsin.'
+              : 'Kaldığın yerden devam et, kelimeleri tekrar kartlarıyla kalıcı hale getir ya da süreli Goethe sınavını dene.'}
           </p>
 
-          <div className="mt-6 flex flex-wrap gap-2.5">
+          <div className="mt-6 max-w-md">
+            <div className="font-mono-tabular flex items-center justify-between text-sm text-sky-200">
+              <span>{level} ilerlemesi</span>
+              <span>
+                {completedInLevel.length}/{units.length} ünite
+              </span>
+            </div>
+            <div className="progress-track mt-2 bg-white/15">
+              <div className="progress-fill is-gold" style={{ width: `${levelPct}%` }} />
+            </div>
+          </div>
+
+          <div className="mt-7 flex flex-wrap gap-3">
             <button
               type="button"
               onClick={() => {
                 playTapSfx();
                 onJumpToUnit(level, nextUnit.id);
               }}
-              className="tactile-btn inline-flex items-center gap-2 rounded-xl bg-sky-600 px-5 py-3 text-sm font-bold text-white hover:bg-sky-700 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
+              className="gold-chip inline-flex items-center gap-2 rounded-xl px-5 py-3 text-base font-bold transition active:translate-y-px hover:brightness-95"
             >
               <Play className="h-4 w-4" />
-              <span>
-                Devam Et: {level} Ünite {nextUnit.num}
-              </span>
+              <span>{allDone ? 'Üniteyi tekrar et' : 'Derse devam et'}</span>
             </button>
 
             <button
@@ -152,10 +202,10 @@ export function HomeDashboardView({
                 playTapSfx();
                 onOpenPlacement();
               }}
-              className="tactile-btn inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs font-bold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/15"
             >
-              <Compass className="h-4 w-4 text-sky-600 dark:text-sky-400" />
-              <span>5 Dk Seviye Tespiti</span>
+              <Compass className="h-4 w-4" />
+              <span>5 dk seviye tespiti</span>
             </button>
 
             <button
@@ -164,94 +214,85 @@ export function HomeDashboardView({
                 playTapSfx();
                 onStartExam();
               }}
-              className="tactile-btn inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/15"
             >
-              <GraduationCap className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              <span>Goethe {level} Sınavı</span>
+              <GraduationCap className="h-4 w-4" />
+              <span>Goethe {level} sınavı</span>
             </button>
           </div>
         </div>
 
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                Günlük Seri & XP Hedefi
-              </p>
-              <div className="mt-1 flex items-center gap-2">
-                <Flame className="h-5 w-5 text-amber-500" />
-                <span className="font-display font-mono-tabular text-2xl font-extrabold text-slate-900 dark:text-slate-100">
-                  {streakCount} Gün Seri
+        {/* Günlük hedef */}
+        <div className="surface flex flex-col gap-5 rounded-3xl p-6">
+          <div className="flex items-center gap-5">
+            <div
+              className="relative h-32 w-32 shrink-0"
+              role="img"
+              aria-label={`Günlük hedef: ${todayXp} / ${dailyGoalXp} XP, yüzde ${dailyPct}`}
+            >
+              <GoalRing pct={dailyPct} done={goalReached} />
+              <div className="absolute inset-0 grid place-content-center text-center">
+                <span className="font-display font-mono-tabular text-3xl leading-none font-bold text-slate-900 dark:text-slate-100">
+                  {todayXp}
+                </span>
+                <span className="font-mono-tabular mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  / {dailyGoalXp} XP
                 </span>
               </div>
             </div>
 
-            <div className="text-right">
-              <p className="text-xs text-slate-500 dark:text-slate-400">Toplam Puan</p>
-              <p className="font-mono-tabular text-lg font-extrabold text-sky-700 dark:text-sky-400">
-                {xp} XP
+            <div className="min-w-0">
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                {goalReached ? 'Bugünkü hedef tamam' : 'Bugünkü hedefin'}
+              </p>
+              <div className="mt-1 flex items-center gap-2">
+                <Flame className="h-6 w-6 text-gold-500" />
+                <span className="font-display font-mono-tabular text-2xl font-bold text-slate-900 dark:text-slate-100">
+                  {streakCount} gün seri
+                </span>
+              </div>
+              <p className="font-mono-tabular mt-1 text-sm font-semibold text-sky-700 dark:text-sky-300">
+                Toplam {xp} XP
               </p>
             </div>
           </div>
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-slate-600 dark:text-slate-400">
-                Bugün Kazanılan
-              </span>
-              <span className="font-mono-tabular font-bold text-slate-900 dark:text-slate-100">
-                {todayXp} / {dailyGoalXp} XP (%{dailyPct})
-              </span>
-            </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-              <div
-                className={`h-full transition-all duration-300 ${
-                  dailyPct >= 100
-                    ? 'bg-emerald-500'
-                    : 'bg-sky-600 dark:bg-sky-400'
-                }`}
-                style={{ width: `${dailyPct}%` }}
-              />
-            </div>
-
-            <div className="flex items-center justify-between pt-1">
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">Günlük Hedef:</span>
-              <div className="flex items-center gap-1">
-                {[30, 50, 80, 120].map((goal) => (
-                  <button
-                    key={goal}
-                    type="button"
-                    onClick={() => {
-                      playTapSfx();
-                      onChangeDailyGoalXp(goal);
-                    }}
-                    className={`rounded-md px-2 py-1 font-mono-tabular text-[11px] font-bold transition-colors ${
-                      dailyGoalXp === goal
-                        ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950'
-                        : 'bg-slate-100 text-slate-600 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-400'
-                    }`}
-                  >
-                    {goal}
-                  </button>
-                ))}
-              </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm text-slate-500 dark:text-slate-400">Günlük hedef</span>
+            <div className="flex items-center gap-1.5">
+              {[30, 50, 80, 120].map((goal) => (
+                <button
+                  key={goal}
+                  type="button"
+                  aria-pressed={dailyGoalXp === goal}
+                  onClick={() => {
+                    playTapSfx();
+                    onChangeDailyGoalXp(goal);
+                  }}
+                  className={`font-mono-tabular min-h-9 min-w-11 rounded-lg px-3 py-1.5 text-sm font-bold transition-colors ${
+                    dailyGoalXp === goal
+                      ? 'bg-sky-800 text-white dark:bg-sky-400 dark:text-slate-950'
+                      : 'bg-slate-100 text-slate-600 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-400 dark:hover:text-slate-100'
+                  }`}
+                >
+                  {goal}
+                </button>
+              ))}
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 border-t border-slate-200 pt-3 dark:border-slate-800">
+          <div className="grid grid-cols-2 gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
             <button
               type="button"
               onClick={() => {
                 playTapSfx();
                 onNavigateTab('vocabulary');
               }}
-              className="tactile-tile rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-left dark:border-slate-800 dark:bg-slate-800/40"
+              className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-left transition-colors hover:border-sky-300 dark:border-slate-800 dark:bg-slate-800/40 dark:hover:border-sky-600"
             >
-              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                Bugünkü SRS Tekrarı
-              </p>
-              <p className="font-mono-tabular mt-0.5 text-lg font-extrabold text-slate-900 dark:text-slate-100">
-                {dueSrsCount} Kart
+              <p className="text-sm text-slate-500 dark:text-slate-400">Bugünkü tekrar</p>
+              <p className="font-display font-mono-tabular mt-0.5 text-xl font-bold text-slate-900 dark:text-slate-100">
+                {dueSrsCount} kart
               </p>
             </button>
 
@@ -261,132 +302,82 @@ export function HomeDashboardView({
                 playTapSfx();
                 onNavigateTab('practice');
               }}
-              className="tactile-tile rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-left dark:border-slate-800 dark:bg-slate-800/40"
+              className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-left transition-colors hover:border-sky-300 dark:border-slate-800 dark:bg-slate-800/40 dark:hover:border-sky-600"
             >
-              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                Hata Kutum
-              </p>
-              <p className="font-mono-tabular mt-0.5 text-lg font-extrabold text-slate-900 dark:text-slate-100">
-                {mistakesCount} Soru
+              <p className="text-sm text-slate-500 dark:text-slate-400">Hata Kutum</p>
+              <p className="font-display font-mono-tabular mt-0.5 text-xl font-bold text-slate-900 dark:text-slate-100">
+                {mistakesCount} soru
               </p>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Quick Mastery & Real-World Tools */}
+      {/* Hızlı araçlar */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <button
-          type="button"
-          onClick={() => {
-            playTapSfx();
-            onNavigateTab('dialogues');
-          }}
-          className="tactile-tile flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left dark:border-slate-800 dark:bg-slate-900"
-        >
-          <Mic className="mt-0.5 h-5 w-5 shrink-0 text-sky-600 dark:text-sky-400" />
-          <div>
-            <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              Canlı Sesli Partner
-            </p>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Gerçek zamanlı Almanca diyalog & anlık ses dalgası
-            </p>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            playTapSfx();
-            onNavigateTab('dialogues');
-          }}
-          className="tactile-tile flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left dark:border-slate-800 dark:bg-slate-900"
-        >
-          <Camera className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
-          <div>
-            <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              Mektup & Tabela Tarayıcı
-            </p>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Fotoğraf yükle, Türkçe özet & resmi evrak analizi al
-            </p>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            playTapSfx();
-            onOpenLookup();
-          }}
-          className="tactile-tile flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left dark:border-slate-800 dark:bg-slate-900"
-        >
-          <BookOpen className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <div>
-            <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              Çekim & İsim Hali Sözlüğü
-            </p>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              4 hal (Nom/Akk/Dat/Gen) ve fiil zaman çekimleri
-            </p>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            playTapSfx();
-            onNavigateTab('basics');
-          }}
-          className="tactile-tile flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left dark:border-slate-800 dark:bg-slate-900"
-        >
-          <Layers className="mt-0.5 h-5 w-5 shrink-0 text-violet-600 dark:text-violet-400" />
-          <div>
-            <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              {level} Temeller & Partikeller
-            </p>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Alfabe, sayılar, tarihler, vurgu ve doch/mal/halt
-            </p>
-          </div>
-        </button>
+        {tools.map((t) => {
+          const Icon = t.icon;
+          return (
+            <button
+              key={t.title}
+              type="button"
+              onClick={() => {
+                playTapSfx();
+                t.onClick();
+              }}
+              className="surface surface-interactive flex items-start gap-3.5 rounded-2xl p-4 text-left"
+            >
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-700 dark:bg-sky-400/10 dark:text-sky-300">
+                <Icon className="h-5 w-5" />
+              </span>
+              <span>
+                <span className="block text-sm font-bold text-slate-900 dark:text-slate-100">
+                  {t.title}
+                </span>
+                <span className="mt-1 block text-[13px] leading-snug text-slate-500 dark:text-slate-400">
+                  {t.desc}
+                </span>
+              </span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Stage-by-Stage Level Roadmap */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+      {/* Yol haritası */}
+      <div className="surface rounded-3xl p-6">
         <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
           <div>
-            <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">
-              A1 → A2 → B1 Seviye Yol Haritası ({level})
+            <h2 className="font-display text-xl font-bold text-slate-900 dark:text-slate-100">
+              {level} yol haritası
             </h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              İstediğiniz seviyeyi seçin ve ünite kutucuğuna tıklayarak doğrudan derse geçin.
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              Bir üniteye tıklayarak doğrudan derse geç.
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label="Seviye seç">
             {levelSummaries.map((s) => {
               const active = level === s.lvl;
               return (
                 <button
                   key={s.lvl}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => {
                     playTapSfx();
                     onSelectLevel(s.lvl);
                   }}
-                  className={`tactile-tile rounded-xl border px-3 py-2 text-left ${
+                  className={`rounded-xl border px-4 py-2 text-left transition-colors ${
                     active
-                      ? 'border-sky-600 bg-sky-50/80 dark:border-sky-500 dark:bg-sky-950/50'
-                      : 'border-slate-200 bg-slate-50/60 hover:border-sky-300 dark:border-slate-800 dark:bg-slate-800/40'
+                      ? 'border-sky-700 bg-sky-50 dark:border-sky-400 dark:bg-sky-400/10'
+                      : 'border-slate-200 bg-white hover:border-sky-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-sky-600'
                   }`}
                 >
-                  <p className="font-display text-xs font-extrabold text-slate-900 dark:text-slate-100">
+                  <p className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
                     {s.lvl}
                   </p>
-                  <p className="font-mono-tabular text-[11px] text-slate-600 dark:text-slate-400">
-                    {s.done}/{s.total} Ünite
+                  <p className="font-mono-tabular text-xs text-slate-600 dark:text-slate-400">
+                    {s.done}/{s.total} ünite
                   </p>
                 </button>
               );
@@ -394,7 +385,7 @@ export function HomeDashboardView({
           </div>
         </div>
 
-        <div className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {units.map((u) => {
             const isDone = completedInLevel.includes(u.id);
             const isNext = nextUnit.id === u.id && !isDone;
@@ -406,47 +397,62 @@ export function HomeDashboardView({
                   playTapSfx();
                   onJumpToUnit(level, u.id);
                 }}
-                className={`tactile-tile flex items-center justify-between gap-3 rounded-xl border p-3.5 text-left ${
-                  isDone
-                    ? 'border-emerald-300 bg-emerald-50/60 dark:border-emerald-800 dark:bg-emerald-950/30'
-                    : isNext
-                      ? 'border-sky-500 bg-sky-50/70 dark:border-sky-500 dark:bg-sky-950/40'
-                      : 'border-slate-200 bg-slate-50/50 hover:border-sky-400 dark:border-slate-800 dark:bg-slate-800/30'
+                className={`flex items-center gap-3.5 rounded-2xl border p-3.5 text-left transition-colors ${
+                  isNext
+                    ? 'border-sky-600 bg-sky-50/70 dark:border-sky-400 dark:bg-sky-400/10'
+                    : 'border-slate-200 bg-white hover:border-sky-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-sky-600'
                 }`}
               >
-                <div className="min-w-0">
-                  <p className="font-mono-tabular text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                    Ünite {u.num} {isNext ? '· Sıradaki' : ''}
-                  </p>
-                  <p className="truncate text-xs font-bold text-slate-900 dark:text-slate-100">
+                <span
+                  className={`font-display font-mono-tabular grid h-10 w-10 shrink-0 place-items-center rounded-xl text-base font-bold ${
+                    isDone
+                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300'
+                      : isNext
+                        ? 'bg-sky-700 text-white dark:bg-sky-400 dark:text-slate-950'
+                        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                  }`}
+                >
+                  {isDone ? <CheckCircle2 className="h-5 w-5" /> : u.num}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-2 block text-sm font-semibold text-slate-900 dark:text-slate-100">
                     {u.title}
-                  </p>
-                </div>
-                {isDone ? (
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                ) : isNext ? (
-                  <Target className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
-                ) : (
-                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-slate-300 dark:text-slate-600" />
-                )}
+                  </span>
+                  {(isNext || isDone) && (
+                    <span
+                      className={`mt-0.5 block text-xs font-medium ${
+                        isNext
+                          ? 'text-sky-700 dark:text-sky-300'
+                          : 'text-emerald-700 dark:text-emerald-300'
+                      }`}
+                    >
+                      {isNext ? 'Sıradaki ünite' : 'Tamamlandı'}
+                    </span>
+                  )}
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 dark:text-slate-600" />
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Gamified Badges & Certificate */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <Trophy className="h-5 w-5 text-amber-500" />
+      {/* Rozetler ve sertifika */}
+      <div className="surface rounded-3xl p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-800">
+          <div className="flex items-center gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gold-100 text-gold-600 dark:bg-gold-400/15 dark:text-gold-300">
+              <Trophy className="h-5 w-5" />
+            </span>
             <div>
-              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">
-                Başarı Rozetleri ({badges.length}/{BADGE_DEFINITIONS.length})
+              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-slate-100">
+                Başarı rozetleri{' '}
+                <span className="font-mono-tabular text-base font-semibold text-slate-500 dark:text-slate-400">
+                  {badges.length}/{BADGE_DEFINITIONS.length}
+                </span>
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Düzenli seri, SRS tekrarı, canlı konuşma, görsel tarama ve Goethe sınavlarıyla
-                rozetlerin kilidini açın.
+              <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+                Seri, tekrar, canlı konuşma, görsel tarama ve Goethe sınavlarıyla kilit aç.
               </p>
             </div>
           </div>
@@ -457,20 +463,24 @@ export function HomeDashboardView({
               playTapSfx();
               onOpenCertificate();
             }}
-            className="tactile-btn inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200"
+            className="tactile-btn inline-flex items-center gap-2 rounded-xl border border-gold-300 bg-gold-50 px-4 py-2.5 text-sm font-bold text-gold-700 hover:bg-gold-100 dark:border-gold-500/40 dark:bg-gold-400/10 dark:text-gold-200 dark:hover:bg-gold-400/15"
           >
             <Award className="h-4 w-4" />
-            <span>Başarı Sertifikamı Görüntüle</span>
+            <span>Sertifikamı görüntüle</span>
           </button>
         </div>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {BADGE_DEFINITIONS.map((b) => {
             const unlocked = badges.includes(b.id);
             return (
               <div
                 key={b.id}
-                className={`rounded-xl border p-4 transition-colors ${getBadgeTone(b.accent, unlocked)}`}
+                className={`rounded-2xl border p-4 ${
+                  unlocked
+                    ? 'border-gold-300 bg-gold-50/70 dark:border-gold-500/40 dark:bg-gold-400/10'
+                    : 'border-slate-200 bg-slate-50 opacity-60 dark:border-slate-800 dark:bg-slate-900/40'
+                }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{b.title}</p>
@@ -478,9 +488,10 @@ export function HomeDashboardView({
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                   )}
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                <p className="mt-1 text-[13px] leading-relaxed text-slate-600 dark:text-slate-400">
                   {b.description}
                 </p>
+                <span className="sr-only">{unlocked ? 'Kazanıldı' : 'Kilitli'}</span>
               </div>
             );
           })}
