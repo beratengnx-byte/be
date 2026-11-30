@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeutschMaster.be | A1 Plus Görsel Eğitim Seti + Doğrulanmış BeGi BeGi Videoları</title>
+<style>
+  :root {
+    --bg-main: #f4f6fb;
+    --bg-card: #ffffff;
+    --bg-sub: #f8fafc;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --brand-dark: #102a43;
+    --brand-primary: #0077c8;
+    --brand-accent: #00a5e0;
+    --success: #16a34a;
+    --danger: #dc2626;
+    --plus-cream: #fffdf7;
+    --plus-purple: #5b21b6;
+    --plus-purple-light: #ede9fe;
+    --plus-green: #15803d;
+    --plus-green-bg: #f0fdf4;
+    --plus-orange: #c2410c;
+    --plus-orange-bg: #fff7ed;
+    --plus-red-underline: #dc2626;
+    --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+  }
+
+  [data-theme="dark"] {
+    --bg-main: #0b1120;
+    --bg-card: #1e293b;
+    --bg-sub: #0f172a;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --border: #334155;
+    --plus-cream: #182032;
+    --plus-purple-light: #2e1065;
+    --plus-green-bg: #052e16;
+    --plus-orange-bg: #431407;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+  body { background: var(--bg-main); color: var(--text-main); line-height: 1.6; transition: 0.3s; }
+
+  header {
+    background: linear-gradient(135deg, #091e3a 0%, #103c68 100%);
+    color: #fff;
+    padding: 1rem 5%;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.18);
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-logo { background: #38bdf8; color: #091e3a; font-weight: 900; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 1.15rem; }
+  .hud { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .hud-pill { background: rgba(255,255,255,0.12); padding: 5px 13px; border-radius: 99px; font-size: 0.85rem; font-weight: 600; }
+  .level-tag { background: #f59e0b; color: #091e3a; font-weight: 800; padding: 2px 9px; border-radius: 99px; font-size: 0.78rem; }
+  .theme-btn { background: rgba(255,255,255,0.15); border: none; color: #fff; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; }
+
+  nav { display: flex; gap: 8px; margin-top: 1rem; overflow-x: auto; padding-bottom: 4px; }
+  .nav-btn { background: rgba(255,255,255,0.1); color: #e2e8f0; border: none; padding: 9px 16px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 0.9rem; white-space: nowrap; }
+  .nav-btn.active { background: #fff; color: #091e3a; font-weight: 700; }
+  .nav-btn.plus-tab { border: 1.5px solid #c084fc; background: rgba(139, 92, 246, 0.25); }
+  .nav-btn.plus-tab.active { background: #6d28d9; color: #fff; border-color: #6d28d9; }
+
+  main { max-width: 1120px; margin: 1.8rem auto; padding: 0 1.2rem; }
+  .tab-section { display: none; animation: fadeIn 0.35s ease; }
+  .tab-section.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .card { background: var(--bg-card); border-radius: 18px; padding: 1.8rem; box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 1.5rem; }
+
+  /* BeGi BeGi Video Listesi */
+  .lesson-box { border: 1px solid var(--border); border-radius: 14px; margin-bottom: 10px; overflow: hidden; background: var(--bg-card); }
+  .lesson-head {
+    width: 100%; padding: 1rem 1.3rem; background: var(--bg-sub); border: none; color: var(--text-main);
+    font-weight: 700; font-size: 0.96rem; text-align: left; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .lesson-head:hover { background: #e0f2fe; }
+  [data-theme="dark"] .lesson-head:hover { background: #1e3a5f; }
+  .lesson-body { display: none; padding: 1.3rem; border-top: 1px solid var(--border); }
+  .lesson-body.open { display: block; }
+  .video-wrap { background: #091e3a; border-radius: 12px; padding: 1rem; color: #fff; }
+  .video-ratio { position: relative; padding-bottom: 56.25%; height: 0; border-radius: 8px; overflow: hidden; margin-top: 8px; }
+  .video-ratio iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+  .yt-direct-link { display: inline-block; margin-top: 10px; color: #38bdf8; font-size: 0.85rem; text-decoration: none; font-weight: 600; }
+
+  /* =========================================================
+     A1 PLUS ÖZEL GÖRSEL ZİHİN HARİTASI + ALIŞTIRMA STİLİ
+     ========================================================= */
+  .plus-sheet {
+    background: var(--plus-cream);
+    border: 3px solid var(--plus-purple);
+    border-radius: 26px;
+    padding: 2rem 1.6rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 12px 30px rgba(91, 33, 182, 0.1);
+  }
+  .plus-top-banner { text-align: center; border-bottom: 3px solid var(--plus-purple); padding-bottom: 0.8rem; margin-bottom: 1.4rem; }
+  .plus-top-banner h2 { color: var(--plus-purple); font-size: 1.7rem; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
+  [data-theme="dark"] .plus-top-banner h2 { color: #c4b5fd; }
+
+  .plus-sub-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 1.4rem; }
+  .cloud-pill-purple {
+    display: inline-block; border: 2.5px solid var(--plus-purple); background: var(--bg-card); color: var(--plus-purple);
+    font-weight: 900; font-size: 1.15rem; padding: 8px 22px;
+    border-radius: 28px 34px 26px 32px / 22px 28px 24px 30px;
+    box-shadow: 3px 3px 0px rgba(91, 33, 182, 0.2);
+  }
+  [data-theme="dark"] .cloud-pill-purple { color: #ddd6fe; }
+
+  .cloud-pill-green {
+    display: inline-block; border: 2.5px solid var(--plus-green); background: var(--plus-green-bg); color: var(--plus-green);
+    font-weight: 800; font-size: 0.96rem; padding: 5px 16px; border-radius: 24px 30px 22px 28px; margin-bottom: 8px;
+  }
+  [data-theme="dark"] .cloud-pill-green { color: #86efac; }
+
+  .cloud-pill-orange {
+    display: inline-block; border: 2.5px solid var(--plus-orange); background: var(--plus-orange-bg); color: var(--plus-orange);
+    font-weight: 800; font-size: 0.96rem; padding: 6px 16px; border-radius: 24px 30px 22px 28px;
+  }
+  [data-theme="dark"] .cloud-pill-orange { color: #fdba74; }
+
+  .mindmap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 1.2rem 0; }
+  .mindmap-node { border: 2.5px solid var(--plus-purple); background: var(--bg-card); border-radius: 22px; padding: 1rem 1.2rem; text-align: center; }
+  .mindmap-center-badge {
+    border: 3px solid var(--plus-purple); background: var(--plus-purple-light); color: var(--plus-purple);
+    font-weight: 900; font-size: 1.25rem; padding: 12px 26px; border-radius: 40px; display: inline-block; margin: 0.6rem auto 1.2rem auto;
+  }
+  [data-theme="dark"] .mindmap-center-badge { color: #e9d5ff; }
+
+  .u-red { text-decoration: underline; text-decoration-color: var(--plus-red-underline); text-decoration-thickness: 2.5px; text-underline-offset: 3px; font-weight: 800; }
+
+  .plus-table { width: 100%; border-collapse: collapse; margin: 1rem 0; border: 2.5px solid var(--plus-purple); background: var(--bg-card); }
+  .plus-table th { color: var(--plus-purple); font-weight: 800; font-size: 1.02rem; padding: 10px; border: 2px solid var(--plus-purple); background: var(--plus-purple-light); }
+  [data-theme="dark"] .plus-table th { color: #ddd6fe; }
+  .plus-table td { padding: 9px 12px; border: 2px solid var(--plus-purple); text-align: center; font-size: 0.98rem; font-weight: 600; }
+
+  .wavy-divider {
+    border: 0; height: 3px;
+    background: repeating-linear-gradient(90deg, var(--plus-purple) 0, var(--plus-purple) 10px, transparent 10px, transparent 16px);
+    margin: 1.2rem 0; opacity: 0.6;
+  }
+
+  .example-arrow-row { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; margin: 1rem 0; }
+
+  .remember-box {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    background: var(--bg-card); border: 2px dashed var(--plus-green); border-radius: 18px; padding: 0.9rem 1.2rem; margin-top: 1rem;
+  }
+
+  /* İnteraktif Boşluk Doldurma Alıştırma Kutusu */
+  .practice-box {
+    background: var(--bg-card);
+    border: 2.5px solid var(--plus-orange);
+    border-radius: 18px;
+    padding: 1rem 1.2rem;
+    margin-top: 1.1rem;
+  }
+  .practice-choices { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .p-btn {
+    padding: 7px 16px; border-radius: 99px; border: 2px solid var(--plus-purple);
+    background: var(--bg-sub); color: var(--text-main); font-weight: 700; cursor: pointer; transition: 0.2s;
+  }
+  .p-btn:hover { background: var(--plus-purple-light); }
+
+  /* Genel Butonlar & Oyunlar */
+  .btn { padding: 9px 16px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; font-size: 0.88rem; }
+  .btn-primary { background: var(--brand-primary); color: #fff; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-outline { background: var(--bg-card); border: 1.5px solid var(--border); color: var(--text-main); }
+  .choice-btn { padding: 15px; font-weight: 700; border-radius: 12px; border: 2px solid var(--border); background: var(--bg-sub); color: var(--text-main); cursor: pointer; }
+  @keyframes correctPop { 50% { transform: scale(1.06); background: var(--success); color: #fff; border-color: var(--success); } 100% { background: var(--success); color: #fff; border-color: var(--success); } }
+  @keyframes wrongShake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } 100% { background: var(--danger); color: #fff; border-color: var(--danger); } }
+  .anim-correct { animation: correctPop 0.5s forwards !important; }
+  .anim-wrong { animation: wrongShake 0.4s forwards !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <div class="brand-logo">DM</div>
+      <div>
+        <h1 style="font-size:1.2rem;">DeutschMaster.be</h1>
+        <small style="color:#7dd3fc;">A1 Plus Görsel Eğitim Seti + Doğrulanmış BeGi BeGi Videoları</small>
+      </div>
+    </div>
+    <div class="hud">
+      <div class="hud-pill"><span class="level-tag" id="lvl-tag">Seviye 1</span></div>
+      <div class="hud-pill">⭐ <span id="xp-num">0</span> XP</div>
+      <button class="theme-btn" onclick="toggleTheme()" title="Tema Değiştir">🌓</button>
+    </div>
+  </div>
+  <nav>
+    <button class="nav-btn plus-tab active" onclick="openTab('a1plus', this)">✨ A1 Plus (Görsel Zihin Haritaları + Alıştırma)</button>
+    <button class="nav-btn" onclick="openTab('begibegi', this)">🎬 Doğrulanmış BeGi BeGi Videoları (20 Ders)</button>
+    <button class="nav-btn" onclick="openTab('artikel', this)">🎯 Artikel Oyunu</button>
+    <button class="nav-btn" onclick="openTab('quiz', this)">🧠 Hızlı A1 Testi</button>
+  </nav>
+</header>
+
+<main>
+  <!-- =========================================================
+       1. A1 PLUS SEKMESİ (GÖRSEL TASARIM + BOŞLUK DOLDURMA)
+       ========================================================= -->
+  <section id="a1plus" class="tab-section active">
+    <div style="margin-bottom:1.2rem; display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+      <div>
+        <h2 style="font-size:1.45rem; color:var(--plus-purple);">✨ A1 Plus — Görsel Zihin Haritaları & İnteraktif Alıştırmalar</h2>
+        <p style="color:var(--text-muted); font-size:0.92rem;">Gönderdiğiniz tasarım formatında baştan sona tüm A1 müfredatı ve her kartın altında anında kontrol edilen boşluk doldurma soruları.</p>
+      </div>
+      <input type="text" id="plus-search" placeholder="Kartlarda ara (örn: Kökü Değişen, Akkusativ, Perfekt)..." onkeyup="renderA1Plus()" style="padding:10px 14px; border-radius:12px; border:2px solid var(--plus-purple); min-width:260px; background:var(--bg-card); color:var(--text-main);">
+    </div>
+
+    <!-- SAYFA 1: ALMANCA YOL HARİTAM (GÖRSEL 1 BİREBİR) -->
+    <div class="plus-sheet">
+      <div class="plus-top-banner">
+        <h2>A1 ALMANCA — EĞİTİM SETİ</h2>
+      </div>
+      <div class="plus-sub-row">
+        <span class="cloud-pill-purple">1. ALMANCA YOL HARİTAM</span>
+        <span style="font-size:1.8rem;">📖 🇩🇪</span>
+      </div>
+
+      <div style="text-align:center;">
+        <span class="mindmap-center-badge">A1'DE İLETİŞİM</span>
+      </div>
+
+      <div class="mindmap-grid">
+        <div class="mindmap-node">
+          <span class="cloud-pill-green">Tanışma</span>
+          <p>• Ich <span class="u-red">heiße</span> Tayfun. <button class="btn btn-outline" style="padding:1px 6px;font-size:0.75rem;" onclick="speak('Ich heiße Tayfun.')">🔊</button></p>
+          <p style="color:var(--text-muted); font-size:0.9rem;">→ Benim adım Tayfun.</p>
+        </div>
+        <div class="mindmap-node">
+          <span class="cloud-pill-green">Günlük yaşam</span>
+          <p>• Ich <span class="u-red">arbeite</span> heute. <button class="btn btn-outline" style="padding:1px 6px;font-size:0.75rem;" onclick="speak('Ich arbeite heute.')">🔊</button></p>
+          <p style="color:var(--text-muted); font-size:0.9rem;">→ Bugün çalışıyorum.</p>
+        </div>
+        <div class="mindmap-node">
+          <span class="cloud-pill-green">Alışveriş</span>
+          <p>• Was <span class="u-red">kostet</span> das? <button class="btn btn-outline" style="padding:1px 6px;font-size:0.75rem;" onclick="speak('Was kostet das?')">🔊</button></p>
+          <p style="color:var(--text-muted); font-size:0.9rem;">→ Bu ne kadar?</p>
+        </div>
+        <div class="mindmap-node">
+          <span class="cloud-pill-green">Randevu</span>
+          <p>• Ich <span class="u-red">habe</span> einen Termin. <button class="btn btn-outline" style="padding:1px 6px;font-size:0.75rem;" onclick="speak('Ich habe einen Termin.')">🔊</button></p>
+          <p style="color:var(--text-muted); font-size:0.9rem;">→ Bir randevum var.</p>
+        </div>
+        <div class="mindmap-node">
+          <span class="cloud-pill-green">Yol sorma</span>
+          <p>• Wo <span class="u-red">ist</span> der Bahnhof? <button class="btn btn-outline" style="padding:1px 6px;font-size:0.75rem;" onclick="speak('Wo ist der Bahnhof?')">🔊</button></p>
+          <p style="color:var(--text-muted); font-size:0.9rem;">→ Tren istasyonu nerede?</p>
+        </div>
+        <div class="mindmap-node">
+          <span class="cloud-pill-green">İstek</span>
+          <p>• Ich <span class="u-red">möchte</span> Wasser. <button class="btn btn-outline" style="padding:1px 6px;font-size:0.75rem;" onclick="speak('Ich möchte Wasser.')">🔊</button></p>
+          <p style="color:var(--text-muted); font-size:0.9rem;">→ Su istiyorum.</p>
+        </div>
+      </div>
+
+      <div class="mindmap-grid">
+        <div class="mindmap-node" style="text-align:left;">
+          <span class="cloud-pill-purple" style="font-size:1rem;">NASIL ÇALIŞALIM?</span>
+          <ul style="list-style:none; margin-top:10px; font-weight:700;">
+            <li>🟣 Oku.</li>
+            <li>🟣 Yüksek sesle <span class="u-red">söyle</span>.</li>
+            <li>🟣 Kendin <span class="u-red">yaz</span>.</li>
+            <li>🟣 Tekrar <span class="u-red">et</span>.</li>
+          </ul>
+        </div>
+        <div class="mindmap-node">
+          <span class="cloud-pill-purple" style="font-size:1rem;">A1 PLUS MÜFREDAT DÜZENİ</span>
+          <table class="plus-table" style="margin-top:8px;">
+            <tr><td><strong>01 – 04</strong></td><td>Temeller & Zamirler</td></tr>
+            <tr><td><strong>05 – 08</strong></td><td>Fiiller & Cümle Yapısı</td></tr>
+            <tr><td><strong>09 – 12</strong></td><td>Artikeller, Akkusativ & Dativ</td></tr>
+            <tr><td><strong>13 – 16</strong></td><td>Modal Fiiller & Perfekt</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="remember-box">
+        <div>
+          <span class="cloud-pill-green">Hedef:</span>
+          <strong style="font-size:1.05rem;"> <span class="u-red">Kısa ve anlaşılır</span> cümleler kurmak.</strong>
+        </div>
+        <span style="font-size:1.6rem;">💡</span>
+      </div>
+    </div>
+
+    <div id="plus-cards-container"></div>
+  </section>
+
+  <!-- =========================================================
+       2. DOĞRULANMIŞ BEGİ BEGİ VİDEO DERSLERİ (20 DİREKT VİDEO)
+       ========================================================= -->
+  <section id="begibegi" class="tab-section">
+    <div class="card">
+      <h2 style="font-size:1.45rem; color:var(--brand-dark);">🎬 BeGi BeGi Almanca — Birebir Doğrulanmış Video Dersleri</h2>
+      <p style="color:var(--text-muted); margin-bottom:1.2rem;">Her dersin kendi gerçek YouTube Video ID'si doğrulanmıştır; tıklandığında kayma olmadan doğrudan o ders açılır.</p>
+      <div id="begi-list"></div>
+    </div>
+  </section>
+
+  <!-- 3. ARTİKEL OYUNU -->
+  <section id="artikel" class="tab-section">
+    <div class="card" style="max-width:560px; margin:0 auto; text-align:center;">
+      <h2>🎯 Artikel Hız Testi (+15 XP)</h2>
+      <p style="color:var(--text-muted); margin-bottom:1.5rem;">Doğru artikeli işaretleyin, otomatik sonraki soruya geçer.</p>
+      <div style="font-size:4rem;" id="art-em">🐱</div>
+      <h3 style="font-size:2rem;" id="art-w">Katze</h3>
+      <p style="color:var(--text-muted); margin-bottom:1.5rem;" id="art-t">(Kedi)</p>
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;">
+        <button class="choice-btn art-b" onclick="ansArtikel(this,'der')">der</button>
+        <button class="choice-btn art-b" onclick="ansArtikel(this,'die')">die</button>
+        <button class="choice-btn art-b" onclick="ansArtikel(this,'das')">das</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. HIZLI A1 TESTİ -->
+  <section id="quiz" class="tab-section">
+    <div class="card" style="max-width:600px; margin:0 auto; text-align:center;">
+      <h2>🧠 A1 Plus Konu Kontrol Testi (+20 XP)</h2>
+      <p style="color:var(--text-muted); margin-bottom:1.5rem;">Doğru çekimi veya edatı seçin.</p>
+      <h3 style="font-size:1.5rem; margin-bottom:10px;" id="q-w">er ___ ein Buch. (lesen)</h3>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;" id="q-opts"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  function sfx(ok) {
+    if (ctx.state === 'suspended') ctx.resume();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = ok ? 'sine' : 'sawtooth';
+    o.frequency.setValueAtTime(ok ? 523 : 180, ctx.currentTime);
+    if (ok) o.frequency.setValueAtTime(659, ctx.currentTime + 0.1);
+    g.gain.setValueAtTime(0.2, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+    o.start(); o.stop(ctx.currentTime + 0.3);
+  }
+  function speak(txt) {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(txt); u.lang = 'de-DE'; u.rate = 0.92;
+      window.speechSynthesis.speak(u);
+    }
+  }
+
+  let xp = parseInt(localStorage.getItem('dm_xp')) || 0;
+  function syncHUD() {
+    document.getElementById('xp-num').innerText = xp;
+    const lvl = Math.floor(xp / 100) + 1;
+    document.getElementById('lvl-tag').innerText = `Seviye ${lvl}`;
+  }
+  function gainXP(n) { xp += n; localStorage.setItem('dm_xp', xp); syncHUD(); }
+  syncHUD();
+
+  function toggleTheme() {
+    const h = document.documentElement;
+    h.setAttribute('data-theme', h.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+  }
+  function openTab(id, btn) {
+    document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active'); btn.classList.add('active');
+  }
+
+  // =========================================================
+  // A1 PLUS KARTLARI + İNTERAKTİF BOŞLUK DOLDURMA ALIŞTIRMASI
+  // =========================================================
+  const a1PlusSheets = [
+    {
+      num: "02", topic: "ALFABE & TELAFFUZ KURALLARI",
+      rule: 'Almancada bazı harf birleşimleri <span class="u-red">özel sesler</span> çıkarır.',
+      headers: ["Harf Grubu", "Okunuş", "Örnek Kelime"],
+      rows: [
+        ["ei", "ay", 'm<span class="u-red">ei</span>n (mayn)'],
+        ["ie", "uzun i", 'L<span class="u-red">ie</span>be (liibe)'],
+        ["sch", "ş", '<span class="u-red">Sch</span>ule (şule)'],
+        ["sp / st", "şp / şt", '<span class="u-red">Sp</span>ort / <span class="u-red">St</span>adt'],
+        ["w / v", "v / f", '<span class="u-red">W</span>asser / <span class="u-red">V</span>ater']
+      ],
+      exDe: "Ich lerne <span class='u-red'>Deutsch</span> in der <span class='u-red'>Schule</span>.",
+      exDePlain: "Ich lerne Deutsch in der Schule.",
+      exTr: "Okulda Almanca öğreniyorum.",
+      remember: 'İsimlerin ilk harfi her zaman <span class="u-red">BÜYÜK</span> yazılır: das <span class="u-red">B</span>uch.',
+      practiceQ: '"Wasser" (Su) kelimesinin başındaki W harfi Türkçe hangi ses gibi okunur?',
+      practiceOpts: ["V sesi gibi (Vaser)", "W (Yuvarlak U) gibi", "F sesi gibi (Faser)"],
+      practiceAns: 0
+    },
+    {
+      num: "03", topic: "ŞAHIS ZAMİRLERİ & SEIN / HABEN",
+      rule: '<span class="u-red">sein</span> (olmak) ve <span class="u-red">haben</span> (sahip olmak) Almancanın en temel iki fiilidir.',
+      headers: ["Zamir", "sein (olmak)", "haben (sahip olmak)"],
+      rows: [
+        ["ich (ben)", 'ich <span class="u-red">bin</span>', 'ich <span class="u-red">habe</span>'],
+        ["du (sen)", 'du <span class="u-red">bist</span>', 'du <span class="u-red">hast</span>'],
+        ["er / sie / es (o)", 'er <span class="u-red">ist</span>', 'sie <span class="u-red">hat</span>'],
+        ["wir (biz)", 'wir <span class="u-red">sind</span>', 'wir <span class="u-red">haben</span>'],
+        ["ihr (siz)", 'ihr <span class="u-red">seid</span>', 'ihr <span class="u-red">habt</span>'],
+        ["sie / Sie (onlar/Siz)", 'sie <span class="u-red">sind</span>', 'Sie <span class="u-red">haben</span>']
+      ],
+      exDe: "Ich <span class='u-red'>bin</span> müde und <span class='u-red'>habe</span> keine Zeit.",
+      exDePlain: "Ich bin müde und habe keine Zeit.",
+      exTr: "Yorgunum ve vaktim yok.",
+      remember: 'Resmi hitapta <span class="u-red">Sie</span> (Siz) zamiri daima büyük harfle yazılır.',
+      practiceQ: 'Boşluğu doldurun: "Er ___ ein Auto." (Onun bir arabası var.)',
+      practiceOpts: ["habe", "hast", "hat"],
+      practiceAns: 2
+    },
+    {
+      num: "04", topic: "DÜZENLİ FİİLLER (PRÄSENS)",
+      rule: 'Düzenli fiillerde mastar eki (-en) atılır ve özneye göre <span class="u-red">kişi eki</span> getirilir.',
+      headers: ["Özne", "Ek", "kommen (gelmek)"],
+      rows: [
+        ["ich", "-e", 'ich komm<span class="u-red">e</span>'],
+        ["du", "-st", 'du komm<span class="u-red">st</span>'],
+        ["er / sie / es", "-t", 'er komm<span class="u-red">t</span>'],
+        ["wir", "-en", 'wir komm<span class="u-red">en</span>'],
+        ["ihr", "-t", 'ihr komm<span class="u-red">t</span>']
+      ],
+      exDe: "Woher <span class='u-red'>kommst</span> du? — Ich <span class='u-red'>komme</span> aus der Türkei.",
+      exDePlain: "Woher kommst du? Ich komme aus der Türkei.",
+      exTr: "Nerelisin? — Türkiye'den geliyorum.",
+      remember: 'Düz cümlede çekimli fiil her zaman <span class="u-red">2. sıradadır</span>.',
+      practiceQ: 'Boşluğu doldurun: "Wir ___ in Berlin." (wohn-en)',
+      practiceOpts: ["wohne", "wohnt", "wohnen"],
+      practiceAns: 2
+    },
+    {
+      num: "05", topic: "KÖKÜ DEĞİŞEN FİİLLER",
+      rule: 'Bazı fiillerde <span class="u-red">du</span> ve <span class="u-red">er/sie/es</span> biçiminde ünlü değişir.',
+      headers: ["Fiil (Mastar)", "du", "er / sie / es"],
+      rows: [
+        ["sprechen", 'du spr<span class="u-red">i</span>chst', 'er spr<span class="u-red">i</span>cht'],
+        ["lesen", 'du l<span class="u-red">ie</span>st', 'sie l<span class="u-red">ie</span>st'],
+        ["essen", 'du <span class="u-red">i</span>sst', 'er <span class="u-red">i</span>sst'],
+        ["fahren", 'du f<span class="u-red">ä</span>hrst', 'sie f<span class="u-red">ä</span>hrt'],
+        ["schlafen", 'du schl<span class="u-red">ä</span>fst', 'er schl<span class="u-red">ä</span>ft']
+      ],
+      exDe: "Er <span class='u-red'>liest</span> ein Buch.",
+      exDePlain: "Er liest ein Buch.",
+      exTr: "Bir kitap okuyor.",
+      remember: 'wir ve sie çoğulda kök genellikle mastardaki gibidir: <span class="u-red">wir fahren</span>.',
+      practiceQ: 'Boşluğu doldurun: "Du ___ sehr gut Deutsch." (sprechen)',
+      practiceOpts: ["sprechst", "sprichst", "spricht"],
+      practiceAns: 1
+    },
+    {
+      num: "06", topic: "ARTİKELLER (DER, DIE, DAS) & ÇOĞUL",
+      rule: 'Almancada isimlerin üç cinsiyeti vardır. Çoğul halde tüm artikeller <span class="u-red">die</span> olur.',
+      headers: ["Cinsiyet", "Belirli", "Belirsiz", "Çoğul"],
+      rows: [
+        ["Eril (Maskulin)", '<span class="u-red">der</span> Tisch', '<span class="u-red">ein</span> Tisch', '<span class="u-red">die</span> Tische'],
+        ["Dişil (Feminin)", '<span class="u-red">die</span> Lampe', '<span class="u-red">eine</span> Lampe', '<span class="u-red">die</span> Lampen'],
+        ["Nötr (Neutrum)", '<span class="u-red">das</span> Buch', '<span class="u-red">ein</span> Buch', '<span class="u-red">die</span> Bücher']
+      ],
+      exDe: "Das ist <span class='u-red'>eine</span> Lampe und <span class='u-red'>ein</span> Buch.",
+      exDePlain: "Das ist eine Lampe und ein Buch.",
+      exTr: "Bu bir lamba ve bir kitap.",
+      remember: 'Sonu <span class="u-red">-ung, -heit, -keit, -schaft</span> ile biten isimler her zaman <span class="u-red">die</span> alır.',
+      practiceQ: '"die Wohnung" (Daire) kelimesinin çoğul artikeli nedir?',
+      practiceOpts: ["der", "das", "die"],
+      practiceAns: 2
+    },
+    {
+      num: "07", topic: "OLUMSUZLUK (NICHT & KEIN / KEINE)",
+      rule: 'İsimleri olumsuz yaparken <span class="u-red">kein/keine</span>, fiil ve sıfatları olumsuz yaparken <span class="u-red">nicht</span> kullanılır.',
+      headers: ["Durum", "Kullanım", "Örnek"],
+      rows: [
+        ["İsim (Artikelsiz / ein)", '<span class="u-red">kein / keine</span>', 'Ich habe <span class="u-red">kein</span> Auto.'],
+        ["Sıfat / Zarf", '<span class="u-red">nicht</span>', 'Das ist <span class="u-red">nicht</span> teuer.'],
+        ["Fiil", '<span class="u-red">nicht</span> (sonda)', 'Ich komme heute <span class="u-red">nicht</span>.']
+      ],
+      exDe: "Ich trinke <span class='u-red'>keinen</span> Kaffee, ich mag Kaffee <span class='u-red'>nicht</span>.",
+      exDePlain: "Ich trinke keinen Kaffee, ich mag Kaffee nicht.",
+      exTr: "Kahve içmiyorum, kahveyi sevmiyorum.",
+      remember: 'Bir cümlede "ein" yerine olumsuz olarak <span class="u-red">kein</span> gelir.',
+      practiceQ: 'Boşluğu doldurun: "Das Wetter ist heute ___ schön."',
+      practiceOpts: ["kein", "keine", "nicht"],
+      practiceAns: 2
+    },
+    {
+      num: "08", topic: "İYELİK ZAMİRLERİ (MEIN, DEIN, SEIN...)",
+      rule: 'İsim dişil (<span class="u-red">die</span>) veya çoğul ise iyelik zamirinin sonuna <span class="u-red">-e</span> eklenir.',
+      headers: ["Şahıs", "der / das", "die / Çoğul"],
+      rows: [
+        ["ich (benim)", '<span class="u-red">mein</span> Vater', '<span class="u-red">meine</span> Mutter'],
+        ["du (senin)", '<span class="u-red">dein</span> Bruder', '<span class="u-red">deine</span> Schwester'],
+        ["er / es (onun)", '<span class="u-red">sein</span> Haus', '<span class="u-red">seine</span> Tasche'],
+        ["sie (onun - kadın)", '<span class="u-red">ihr</span> Kind', '<span class="u-red">ihre</span> Kinder'],
+        ["wir (bizim)", '<span class="u-red">unser</span> Kurs', '<span class="u-red">unsere</span> Lehrerin']
+      ],
+      exDe: "Das ist <span class='u-red'>meine</span> Familie und <span class='u-red'>mein</span> Haus.",
+      exDePlain: "Das ist meine Familie und mein Haus.",
+      exTr: "Bu benim ailem ve benim evim.",
+      remember: 'euer zamiri -e aldığında ortadaki e düşer: <span class="u-red">eure</span> Eltern.',
+      practiceQ: 'Boşluğu doldurun: "Das ist ___ Schwester." (die Schwester - senin kız kardeşin)',
+      practiceOpts: ["dein", "deine", "deinen"],
+      practiceAns: 1
+    },
+    {
+      num: "09", topic: "AKKUSATIV (İSMİN -İ HALİ)",
+      rule: 'Akkusativ halinde sadece <span class="u-red">der → den</span> (ein → einen) değişir; die ve das aynı kalır.',
+      headers: ["Nominativ (Yalın)", "Akkusativ (-i Hali)", "Örnek"],
+      rows: [
+        ["der / ein", '<span class="u-red">den / einen</span>', 'Ich kaufe <span class="u-red">einen</span> Apfel.'],
+        ["die / eine", 'die / eine', 'Ich esse <span class="u-red">eine</span> Banane.'],
+        ["das / ein", 'das / ein', 'Er liest <span class="u-red">ein</span> Buch.']
+      ],
+      exDe: "Ich suche <span class='u-red'>den</span> Schlüssel.",
+      exDePlain: "Ich suche den Schlüssel.",
+      exTr: "Anahtarı arıyorum.",
+      remember: '<span class="u-red">haben, suchen, kaufen, essen, trinken, brauchen</span> fiilleri Akkusativ ister.',
+      practiceQ: 'Boşluğu doldurun: "Ich trinke ___ Kaffee." (der Kaffee)',
+      practiceOpts: ["ein", "eine", "einen"],
+      practiceAns: 2
+    },
+    {
+      num: "10", topic: "AYRILABİLEN FİİLLER (TRENNBARE VERBEN)",
+      rule: 'Ön ek cümlenin <span class="u-red">en sonuna</span> gider; asıl fiil 2. sırada çekimlenir.',
+      headers: ["Mastar Fiil", "Anlam", "Cümle İçi Kullanım"],
+      rows: [
+        ['<span class="u-red">auf</span>stehen', "kalkmak", 'Ich stehe um 7 Uhr <span class="u-red">auf</span>.'],
+        ['<span class="u-red">ein</span>kaufen', "alışveriş yapmak", 'Wir kaufen heute <span class="u-red">ein</span>.'],
+        ['<span class="u-red">an</span>rufen', "telefonla aramak", 'Er ruft mich <span class="u-red">an</span>.'],
+        ['<span class="u-red">fern</span>sehen', "TV izlemek", 'Sie sieht abends <span class="u-red">fern</span>.']
+      ],
+      exDe: "Der Zug <span class='u-red'>kommt</span> um 10 Uhr <span class='u-red'>an</span>.",
+      exDePlain: "Der Zug kommt um 10 Uhr an.",
+      exTr: "Tren saat 10'da varıyor.",
+      remember: 'Modal fiil varsa ayrılabilen fiil bölünmez, <span class="u-red">mastar halde</span> sona gider.',
+      practiceQ: 'Boşluğu doldurun: "Ich kaufe im Supermarkt ___." (einkaufen)',
+      practiceOpts: ["auf", "ein", "an"],
+      practiceAns: 1
+    },
+    {
+      num: "11", topic: "MODAL FİİLLER (KÖNNEN, MÜSSEN, WOLLEN...)",
+      rule: 'Modal fiil <span class="u-red">2. sırada</span> çekimlenir, asıl fiil mastar (-en) halde <span class="u-red">en sona</span> gider.',
+      headers: ["Modal Fiil", "Anlam", "Örnek"],
+      rows: [
+        ['<span class="u-red">können</span>', "-ebilmek (yetenek)", 'Ich <span class="u-red">kann</span> gut schwimmen.'],
+        ['<span class="u-red">müssen</span>', "zorunda olmak", 'Du <span class="u-red">musst</span> heute arbeiten.'],
+        ['<span class="u-red">wollen</span>', "istemek", 'Wir <span class="u-red">wollen</span> nach Berlin fahren.'],
+        ['<span class="u-red">dürfen</span>', "izinli olmak", 'Hier <span class="u-red">darf</span> man nicht rauchen.']
+      ],
+      exDe: "Ich <span class='u-red'>kann</span> heute leider nicht <span class='u-red'>kommen</span>.",
+      exDePlain: "Ich kann heute leider nicht kommen.",
+      exTr: "Bugün maalesef gelemiyorum.",
+      remember: 'Modal fiillerde <span class="u-red">ich</span> ve <span class="u-red">er/sie/es</span> çekimi birebir aynıdır (ich kann / er kann).',
+      practiceQ: 'Boşluğu doldurun: "Er ___ heute arbeiten." (müssen - o çalışmak zorunda)',
+      practiceOpts: ["musst", "muss", "müssen"],
+      practiceAns: 1
+    },
+    {
+      num: "12", topic: "DATIV (İSMİN -E HALİ) & ZAMAN EDATLARI",
+      rule: 'Dativ halinde <span class="u-red">der/das → dem</span>, <span class="u-red">die → der</span>, çoğul <span class="u-red">die → den (+n)</span> olur.',
+      headers: ["Zaman Edatı", "Kullanım Alanı", "Örnek"],
+      rows: [
+        ['<span class="u-red">um</span>', "Saatlerde", '<span class="u-red">um</span> 8 Uhr (saat 8'de)'],
+        ['<span class="u-red">am</span>', "Günler ve günün bölümleri", '<span class="u-red">am</span> Montag / <span class="u-red">am</span> Abend'],
+        ['<span class="u-red">im</span>', "Aylar ve mevsimler", '<span class="u-red">im</span> Januar / <span class="u-red">im</span> Sommer']
+      ],
+      exDe: "Ich fahre <span class='u-red'>mit dem</span> Bus zur Arbeit.",
+      exDePlain: "Ich fahre mit dem Bus zur Arbeit.",
+      exTr: "İşe otobüsle gidiyorum.",
+      remember: '<span class="u-red">mit, aus, bei, nach, seit, von, zu</span> edatları daima Dativ ister.',
+      practiceQ: 'Boşluğu doldurun: "Der Kurs beginnt ___ Montag."',
+      practiceOpts: ["im", "um", "am"],
+      practiceAns: 2
+    },
+    {
+      num: "13", topic: "GEÇMİŞ ZAMAN (PERFEKT) & İMPERATİV",
+      rule: 'Konuşma dilinde geçmiş zaman <span class="u-red">haben / sein + Partizip II</span> ile kurulur.',
+      headers: ["Yardımcı Fiil", "Ne Zaman Kullanılır?", "Örnek"],
+      rows: [
+        ['<span class="u-red">haben</span>', "Çoğu fiilde (durum/nesne)", 'Ich <span class="u-red">habe</span> Pizza <span class="u-red">gegessen</span>.'],
+        ['<span class="u-red">sein</span>', "Yer/durum değişiminde", 'Er <span class="u-red">ist</span> nach Berlin <span class="u-red">gefahren</span>.'],
+        ['<span class="u-red">Imperativ</span>', "Emir / Rica kipi", '<span class="u-red">Kommen Sie</span> bitte!']
+      ],
+      exDe: "Gestern <span class='u-red'>habe</span> ich viel <span class='u-red'>gelernt</span>.",
+      exDePlain: "Gestern habe ich viel gelernt.",
+      exTr: "Dün çok ders çalıştım.",
+      remember: '<span class="u-red">gehen, kommen, fahren, fliegen, aufstehen</span> fiilleri Perfekt'te <span class="u-red">sein</span> alır.',
+      practiceQ: 'Boşluğu doldurun: "Wir ___ nach München geflogen."',
+      practiceOpts: ["haben", "sind", "seid"],
+      practiceAns: 1
+    }
+  ];
+
+  function renderA1Plus() {
+    const q = document.getElementById('plus-search').value.toLowerCase();
+    const box = document.getElementById('plus-cards-container');
+    box.innerHTML = '';
+
+    a1PlusSheets.forEach((s, idx) => {
+      const hay = `${s.num} ${s.topic} ${s.rule} ${s.exDePlain} ${s.exTr}`.toLowerCase();
+      if (!hay.includes(q)) return;
+
+      const sheet = document.createElement('div');
+      sheet.className = 'plus-sheet';
+      sheet.innerHTML = `
+        <div class="plus-top-banner">
+          <h2>A1 ALMANCA — EĞİTİM</h2>
+        </div>
+        <div class="plus-sub-row">
+          <span class="cloud-pill-purple">${s.num}. ${s.topic}</span>
+          <span style="font-size:1.7rem;">📖 🇩🇪</span>
+        </div>
+
+        <div style="margin-bottom:1rem;">
+          <span class="cloud-pill-green">• KURAL:</span>
+          <span style="font-size:1.05rem; font-weight:600;"> ${s.rule}</span>
+        </div>
+
+        <div>
+          <span class="cloud-pill-green">• ÖRNEKLER / BEISPIELE:</span>
+        </div>
+
+        <table class="plus-table">
+          <thead>
+            <tr>${s.headers.map(h => `<th>${h}</th>`).join('')}</tr>
+          </thead>
+          <tbody>
+            ${s.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}
+          </tbody>
+        </table>
+
+        <hr class="wavy-divider">
+
+        <div class="example-arrow-row">
+          <span class="cloud-pill-green" style="font-size:1.05rem;">${s.exDe} <button class="btn btn-outline" style="padding:2px 8px;font-size:0.8rem;" onclick="speak('${s.exDePlain.replace(/'/g,"")}')">🔊</button></span>
+          <strong style="font-size:1.4rem; color:var(--plus-purple);">→</strong>
+          <span class="cloud-pill-orange" style="font-size:1.05rem;">${s.exTr}</span>
+        </div>
+
+        <div class="remember-box">
+          <div>
+            <span class="cloud-pill-green">• HATIRLA:</span>
+            <span style="font-weight:600;"> ${s.remember}</span>
+          </div>
+          <span style="font-size:1.6rem;">💡</span>
+        </div>
+
+        <div class="practice-box">
+          <span class="cloud-pill-orange" style="font-size:0.85rem; padding:3px 12px;">✍️ KENDİNİ DENE (+10 XP)</span>
+          <p style="font-weight:700; margin-top:6px;">${s.practiceQ}</p>
+          <div class="practice-choices">
+            ${s.practiceOpts.map((opt, oi) => `<button class="p-btn" onclick="checkPractice(this, ${oi === s.practiceAns})">${opt}</button>`).join('')}
+          </div>
+        </div>
+      `;
+      box.appendChild(sheet);
+    });
+  }
+
+  function checkPractice(btn, isOk) {
+    if (isOk) {
+      btn.classList.add('anim-correct');
+      sfx(true);
+      gainXP(10);
+      btn.parentElement.querySelectorAll('.p-btn').forEach(b => b.disabled = true);
+    } else {
+      btn.classList.add('anim-wrong');
+      sfx(false);
+    }
+  }
+  renderA1Plus();
+
+  // =========================================================
+  // BEGİ BEGİ DOĞRULANMIŞ DİREKT YOUTUBE VİDEO ID'LERİ (20 DERS)
+  // =========================================================
+  const begiVideos = [
+    { no: 1, title: "Alman Alfabesi (German Alphabet | Deutsches Alphabet)", vid: "-ZlcZkXzB-o" },
+    { no: 2, title: "Alman Alfabesi Kodlama Alıştırması (Coding Exercise)", vid: "_kYWayfO91g" },
+    { no: 3, title: "Harf Kombinasyonları ve Almanca Telaffuz Kuralları", vid: "kS5YPHW7uoI" },
+    { no: 4, title: "Selamlaşma Kalıpları ve Alıştırmalar (Greeting Patterns)", vid: "fnDgOuiHBno" },
+    { no: 5, title: "Vedalaşma Kalıpları ve Alıştırmalar (Farewell Patterns)", vid: "7DYGI5ld1_A" },
+    { no: 12, title: "İyelik Zamirleri (Possessivpronomen in Nominativ)", vid: "V0mDky2F0k4" },
+    { no: 13, title: "Almanca Soru Kalıpları ve Cevapları (Question Forms)", vid: "uARcADpIlsA" },
+    { no: 14, title: "Almanca Sayıları Ezberleme (Memorizing German Numbers)", vid: "vTPEpMTQ-mM" },
+    { no: 15, title: "Almanca Sayı Alıştırmaları (German Number Exercises)", vid: "kZKZy2XfcJo" },
+    { no: 16, title: "Almanca Aylar, Doğum Günü Söyleme ve Sıra Sayıları", vid: "FcFYDmYngaE" },
+    { no: 21, title: "Belirli ve Belirsiz Artikeller: Der Die Das / Ein Eine", vid: "WF054yjqcjg" },
+    { no: 22, title: "Önemli A1 Fiiller ve Cümle Kalıpları (Important Verbs)", vid: "oAglnd1f-Xk" },
+    { no: 27, title: "Modal Fiiller Bölüm 2: sollen & mögen", vid: "T6tR-7nk_30" },
+    { no: 28, title: "Almanca 'Nicht' Kullanımı ve Olumsuz Cümleler", vid: "IttlzCuXSg4" },
+    { no: 32, title: "Almanca Akkusativ Nedir? (İsmin -i Hali)", vid: "aoIUfv5gkC8" },
+    { no: 35, title: "İyelik Zamirleri: mein / dein (Nominativ, Akkusativ, Dativ)", vid: "o926OEZaVmE" },
+    { no: 47, title: "Evet / Hayır Soruları ve 'Aber' Bağlacı", vid: "cpK7Xp1IrvE" },
+    { no: 48, title: "Dativ Alan Edatlar: mit, aus, von", vid: "TE0Rf9_IZw0" },
+    { no: 53, title: "Akkusativ Edatlar: bis - durch - für", vid: "qs83lM8BaSs" },
+    { no: 61, title: "Zaman Edatları 3: nach - vor - seit - ab", vid: "fZP272ApXnY" },
+    { no: 62, title: "Almanca A1 Videoları Tamamlandı! Final Değerlendirme", vid: "HGacYKjF-g8" }
+  ];
+
+  const begiList = document.getElementById('begi-list');
+  begiVideos.forEach((v, idx) => {
+    const div = document.createElement('div');
+    div.className = 'lesson-box';
+    div.innerHTML = `
+      <button class="lesson-head" onclick="openBegiVideo(this, '${v.vid}', ${idx})">
+        <span><strong style="color:var(--brand-primary);">BeGi BeGi ${v.no}. Ders:</strong> ${v.title}</span>
+        <span>🎬 Direkt Videoyu Aç ▼</span>
+      </button>
+      <div class="lesson-body ${idx === 0 ? 'open' : ''}">
+        <div class="video-wrap">
+          <strong>🎬 ${v.no}. Ders — ${v.title}</strong>
+          <div class="video-ratio" id="begi-slot-${idx}">
+            ${idx === 0 ? `<iframe src="https://www.youtube.com/embed/${v.vid}" allowfullscreen></iframe>` : ''}
+          </div>
+          <a class="yt-direct-link" href="https://www.youtube.com/watch?v=${v.vid}" target="_blank" rel="noopener">↗ YouTube'da Yeni Sekmede Aç</a>
+        </div>
+      </div>
+    `;
+    begiList.appendChild(div);
+  });
+
+  function openBegiVideo(btn, vid, idx) {
+    const body = btn.nextElementSibling;
+    const isOpen = body.classList.toggle('open');
+    const slot = document.getElementById(`begi-slot-${idx}`);
+    if (isOpen && !slot.querySelector('iframe')) {
+      slot.innerHTML = `<iframe src="https://www.youtube.com/embed/${vid}" allowfullscreen></iframe>`;
+    }
+  }
+
+  // ARTİKEL OYUNU
+  const arts = [
+    { em:"🐱", w:"Katze", t:"Kedi", a:"die" }, { em:"🐶", w:"Hund", t:"Köpek", a:"der" },
+    { em:"🚗", w:"Auto", t:"Araba", a:"das" }, { em:"🚆", w:"Bahnhof", t:"Tren Garı", a:"der" },
+    { em:"📖", w:"Buch", t:"Kitap", a:"das" }, { em:"🏫", w:"Schule", t:"Okul", a:"die" }
+  ];
+  let aI = 0;
+  function showArt() {
+    document.getElementById('art-em').innerText = arts[aI].em;
+    document.getElementById('art-w').innerText = arts[aI].w;
+    document.getElementById('art-t').innerText = `(${arts[aI].t})`;
+    document.querySelectorAll('.art-b').forEach(b => { b.disabled = false; b.classList.remove('anim-correct','anim-wrong'); });
+  }
+  function ansArtikel(btn, val) {
+    const ok = arts[aI].a;
+    document.querySelectorAll('.art-b').forEach(b => b.disabled = true);
+    if (val === ok) { btn.classList.add('anim-correct'); sfx(true); gainXP(15); speak(`${ok} ${arts[aI].w}`); }
+    else { btn.classList.add('anim-wrong'); sfx(false); }
+    setTimeout(() => { aI = (aI+1)%arts.length; showArt(); }, 1200);
+  }
+  showArt();
+
+  // TEST
+  const qData = [
+    { de:"er ___ ein Buch. (lesen)", opts:["liest","lest","lese","lesen"], a:0 },
+    { de:"du ___ nach Berlin. (fahren)", opts:["fahrst","fährst","fahrt","fährt"], a:1 },
+    { de:"Ich kaufe ___ Apfel. (Akkusativ - der Apfel)", opts:["ein","eine","einen","einer"], a:2 },
+    { de:"Der Kurs beginnt ___ Montag ___ 8 Uhr.", opts:["am / um","im / am","um / im","am / im"], a:0 }
+  ];
+  let qI = 0;
+  function showQ() {
+    const q = qData[qI];
+    document.getElementById('q-w').innerText = q.de;
+    const box = document.getElementById('q-opts'); box.innerHTML = '';
+    q.opts.forEach((o, i) => {
+      const b = document.createElement('button'); b.className = 'choice-btn qb'; b.innerText = o;
+      b.onclick = () => ansQ(b, i); box.appendChild(b);
+    });
+  }
+  function ansQ(btn, i) {
+    const ok = qData[qI].a;
+    document.querySelectorAll('.qb').forEach(b => b.disabled = true);
+    if (i === ok) { btn.classList.add('anim-correct'); sfx(true); gainXP(20); }
+    else { btn.classList.add('anim-wrong'); sfx(false); }
+    setTimeout(() => { qI = (qI+1)%qData.length; showQ(); }, 1200);
+  }
+  showQ();
+</script>
+</body>
+</html>

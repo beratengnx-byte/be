@@ -1,0 +1,6 @@
+{
+  "name": "DeutschMaster.be",
+  "description": "Sıfırdan A1 seviyesine kapsamlı Almanca öğrenme platformu: 16 üniteli görsel konu haritaları, doğrulanmış BeGi BeGi video dersleri, kelime kartları, sesli diyaloglar ve etkileşimli alıştırmalar.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

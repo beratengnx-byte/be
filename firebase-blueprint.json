@@ -1,0 +1,141 @@
+{
+  "entities": {
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Synced German learning progress, SRS states, badges, daily streak, and mistake deck for an authenticated learner.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Optional learner display name for completion certificates.",
+          "maxLength": 80
+        },
+        "level": {
+          "type": "string",
+          "enum": ["A1", "A2", "B1"],
+          "description": "Active German CEFR level."
+        },
+        "placementLevel": {
+          "type": "string",
+          "enum": ["A1", "A2", "B1"],
+          "description": "Recommended level from placement quiz."
+        },
+        "xp": {
+          "type": "integer",
+          "description": "Total accumulated experience points."
+        },
+        "streakCount": {
+          "type": "integer",
+          "description": "Consecutive active learning days."
+        },
+        "streakLastDate": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "YYYY-MM-DD of last streak increment."
+        },
+        "dailyGoalXp": {
+          "type": "integer",
+          "description": "Daily XP goal target."
+        },
+        "todayXp": {
+          "type": "integer",
+          "description": "XP earned on todayDate."
+        },
+        "todayDate": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "YYYY-MM-DD for daily XP tracking."
+        },
+        "voice": {
+          "type": "string",
+          "enum": ["Kore", "Charon", "Zephyr"],
+          "description": "Preferred German studio voice."
+        },
+        "speechRate": {
+          "type": "number",
+          "description": "Preferred TTS playback rate."
+        },
+        "sfxEnabled": {
+          "type": "boolean",
+          "description": "Whether subtle Web Audio SFX are enabled."
+        },
+        "completedUnitsA1": { "type": "array", "description": "Completed A1 unit IDs." },
+        "completedUnitsA2": { "type": "array", "description": "Completed A2 unit IDs." },
+        "completedUnitsB1": { "type": "array", "description": "Completed B1 unit IDs." },
+        "solvedQuestionsA1": { "type": "object", "description": "Solved A1 unit quiz answers." },
+        "solvedQuestionsA2": { "type": "object", "description": "Solved A2 unit quiz answers." },
+        "solvedQuestionsB1": { "type": "object", "description": "Solved B1 unit quiz answers." },
+        "watchedVideosA1": { "type": "array", "description": "Watched BeGi BeGi A1 video numbers." },
+        "watchedVideosA2": { "type": "array", "description": "Watched BeGi BeGi A2 video numbers." },
+        "watchedVideosB1": { "type": "array", "description": "Watched BeGi BeGi B1 video numbers." },
+        "reviewWordsA1": { "type": "array", "description": "Bookmarked A1 vocabulary IDs." },
+        "reviewWordsA2": { "type": "array", "description": "Bookmarked A2 vocabulary IDs." },
+        "reviewWordsB1": { "type": "array", "description": "Bookmarked B1 vocabulary IDs." },
+        "srsStates": { "type": "object", "description": "SM-2 spaced repetition card map." },
+        "mistakes": { "type": "array", "description": "Recent mistakes for Hata Kutum drills." },
+        "badges": { "type": "array", "description": "Unlocked achievement badge IDs." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "level",
+        "xp",
+        "streakCount",
+        "streakLastDate",
+        "dailyGoalXp",
+        "todayXp",
+        "todayDate",
+        "completedUnitsA1",
+        "completedUnitsA2",
+        "completedUnitsB1",
+        "watchedVideosA1",
+        "watchedVideosA2",
+        "watchedVideosB1",
+        "badges",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExamAttempt": {
+      "title": "ExamAttempt",
+      "description": "Completed timed Goethe A1/A2/B1 simulation record.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "level": {
+          "type": "string",
+          "enum": ["A1", "A2", "B1"]
+        },
+        "totalScore": { "type": "integer" },
+        "maxScore": { "type": "integer" },
+        "passed": { "type": "boolean" },
+        "sections": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "level", "totalScore", "maxScore", "passed", "sections", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProgress" },
+      "description": "Owner-only synced progress document keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/exams/{examId}": {
+      "schema": { "$ref": "#/entities/ExamAttempt" },
+      "description": "Immutable owner-only Goethe A1/A2/B1 timed mock exam attempts."
+    }
+  }
+}
