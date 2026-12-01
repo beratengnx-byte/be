@@ -1,4 +1,4 @@
-# DeutschAkademie — yeni sürüm
+# Deutschtraum — yeni sürüm
 
 Derleme gerektirmeyen statik site: `index.html`, `app.js` (uygulama), `data.js` (tüm içerik: 54 ünite, kelimeler, alıştırmalar, diyaloglar, videolar, sınavlar).
 

@@ -1,4 +1,4 @@
-/* DeutschAkademie — statik uygulama. İçerik data.js içindeki window.DA nesnesinden gelir. */
+/* Deutschtraum — statik uygulama. İçerik data.js içindeki window.DA nesnesinden gelir. */
 {
 const DA = window.DA;
 const LEVELS = ['A1', 'A2', 'B1'];
@@ -140,7 +140,7 @@ function route() {
     $$('#nav a, #sheetNav a').forEach(a => a.classList.toggle('on', h === a.getAttribute('href').slice(1) || (h.startsWith('unite-') && a.getAttribute('href') === '#mufredat')));
     window.scrollTo({ top: 0, behavior: 'instant' });
     reveal(); onScroll();
-    document.title = (TITLES[fn.name] || 'DeutschAkademie');
+    document.title = (TITLES[fn.name] || 'Deutschtraum');
   };
   if (current) { view.classList.add('out'); setTimeout(swap, 220); } else swap();
   current = h;
@@ -243,7 +243,7 @@ PAGES['ana-sayfa'] = function home() {
     $('#lvHost').innerHTML = lvlPanel(d.v);
   };
 };
-TITLES.home = 'DeutschAkademie — Sıfırdan B1’e Almanca';
+TITLES.home = 'Deutschtraum — Sıfırdan B1’e Almanca';
 
 /* ---------- müfredat ---------- */
 PAGES.mufredat = function curriculum() {
@@ -263,7 +263,7 @@ PAGES.mufredat = function curriculum() {
   );
   requestAnimationFrame(() => setTimeout(() => $$('.bar i[data-w]').forEach(b => b.style.width = b.dataset.w), 300));
 };
-TITLES.curriculum = 'Müfredat — DeutschAkademie';
+TITLES.curriculum = 'Müfredat — Deutschtraum';
 
 /* ---------- ünite ---------- */
 PAGES.unite = function unit(arg) {
@@ -308,7 +308,7 @@ PAGES.unite = function unit(arg) {
   H.nextlv = () => { const n = LEVELS[LEVELS.indexOf(lv) + 1]; S.level = n; save(); hud(); go('unite-' + n.toLowerCase() + '-01'); };
   bindVideos();
 };
-TITLES.unit = 'Ünite — DeutschAkademie';
+TITLES.unit = 'Ünite — Deutschtraum';
 
 /* ---------- videolar ---------- */
 function videoCard(v) {
@@ -334,7 +334,7 @@ PAGES.videolar = function videos() {
   H.vcat = d => { cat = d.v; $$('#vcats button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === cat)); const l = $('#vlist'); l.style.animation = 'none'; void l.offsetWidth; l.style.animation = 'fade .6s var(--ease) both'; l.innerHTML = list(); };
   bindVideos();
 };
-TITLES.videos = 'Videolar — DeutschAkademie';
+TITLES.videos = 'Videolar — Deutschtraum';
 
 /* ---------- temeller ---------- */
 PAGES.temeller = function basics() {
@@ -360,7 +360,7 @@ PAGES.temeller = function basics() {
     '<section class="wrap" id="bHost" style="padding-bottom:110px">' + bodies[lv] + '</section>');
   H.blv = d => { S.level = d.v; save(); hud(); route(); };
 };
-TITLES.basics = 'Temeller — DeutschAkademie';
+TITLES.basics = 'Temeller — Deutschtraum';
 
 /* ---------- kelimeler ---------- */
 const DAY = 864e5;
@@ -441,7 +441,7 @@ PAGES.kelimeler = function vocab() {
   H.lcat = d => { cat = d.v; $$('#lcats button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === cat)); drawListBody(); };
   draw();
 };
-TITLES.vocab = 'Kelimeler — DeutschAkademie';
+TITLES.vocab = 'Kelimeler — Deutschtraum';
 
 /* ---------- alıştırma ---------- */
 PAGES.alistirma = function practice() {
@@ -509,7 +509,7 @@ PAGES.alistirma = function practice() {
   H.lnext = () => { li++; lp = null; drawL(); };
   draw();
 };
-TITLES.practice = 'Alıştırma — DeutschAkademie';
+TITLES.practice = 'Alıştırma — Deutschtraum';
 
 /* ---------- konuşma & yaşam ---------- */
 PAGES.diyalog = function life() {
@@ -560,7 +560,7 @@ PAGES.diyalog = function life() {
   H.pcat = d => { pcat = d.v; $$('#pcats button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === pcat)); drawPBody(); };
   draw();
 };
-TITLES.life = 'Konuşma & Yaşam — DeutschAkademie';
+TITLES.life = 'Konuşma & Yaşam — Deutschtraum';
 
 /* ---------- goethe sınavı ---------- */
 PAGES.sinav = function exam() {
@@ -613,7 +613,7 @@ PAGES.sinav = function exam() {
   addEventListener('hashchange', stop);
   draw();
 };
-TITLES.exam = 'Goethe Sınavı — DeutschAkademie';
+TITLES.exam = 'Goethe Sınavı — Deutschtraum';
 
 /* ---------- seviye tespiti ---------- */
 PAGES['seviye-tespiti'] = function placement() {
@@ -635,7 +635,7 @@ PAGES['seviye-tespiti'] = function placement() {
   H.plgo = d => { S.level = d.v; save(); hud(); go('mufredat'); };
   draw();
 };
-TITLES.placement = 'Seviye tespiti — DeutschAkademie';
+TITLES.placement = 'Seviye tespiti — Deutschtraum';
 
 /* ---------- başlat ---------- */
 try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())); if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k))); } catch (e) {}
