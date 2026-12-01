@@ -179,9 +179,27 @@ th{font-weight:600;font-size:13px;color:var(--mut);background:var(--bg)}
   table{font-size:14px}
   .stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:13px}.stack td:empty{display:none}
 }
+.top{transition:box-shadow .4s var(--ease),background .4s}.top.scrolled{box-shadow:0 10px 30px -22px rgba(20,50,45,.45);background:rgba(255,255,255,.94)}
+#bar{position:fixed;left:0;top:0;height:2px;width:100%;transform:scaleX(0);transform-origin:0 50%;background:linear-gradient(90deg,var(--teal),#3FA392,#E2B35E);z-index:50;transition:transform .12s linear;will-change:transform}
+@keyframes up{from{opacity:0;transform:translateY(16px)}}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.18)}100%{transform:none}}
+.hero h1,.hero .lead,.hero .stats,.hero .prog,.hero .legend,.hero .trainer{animation:up .7s var(--ease) both}
+.hero .lead{animation-delay:.07s}.hero .stats{animation-delay:.14s}.hero .prog{animation-delay:.21s}.hero .legend{animation-delay:.28s}.hero .trainer{animation-delay:.12s}
+.rv{opacity:0;transform:translateY(18px);transition:opacity .6s var(--ease),transform .6s var(--ease)}.rv.in{opacity:1;transform:none}
+.tools{transition:box-shadow .3s var(--ease)}.tools.stuck{box-shadow:0 14px 24px -22px rgba(20,50,45,.5)}
+.btn:active,.say:active,.chk:active,.seg button:active,.opts button:active{transform:scale(.95)}
+.btn,.say,.chk,.opts button{transition:transform .15s var(--ease),border-color .2s,background .2s,color .2s}
+.row.done .chk svg{animation:pop .35s var(--ease)}
+#card.anim .cnum,#card.anim .cde,#card.anim .cbtns,#card.anim .opts{animation:up .45s var(--ease) both}
+#card.anim .cde{animation-delay:.05s}#card.anim .opts,#card.anim .cbtns{animation-delay:.1s}
+.trainer{transition:box-shadow .4s var(--ease),transform .4s var(--ease)}
+@media (hover:hover){.trainer:hover{box-shadow:0 1px 2px rgba(20,40,35,.04),0 30px 60px -26px rgba(20,60,50,.3)}.list .row:hover .say{border-color:var(--teal);color:var(--teal)}}
+.cnt{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}}
 </style>
 </head>
 <body>
+<div id="bar" aria-hidden="true"></div>
 <header class="top"><div class="wrap">
   <a class="logo" href="./" aria-label="Deutschtraum ana sayfa"><b>D</b><span>Deutsch<i>traum</i></span></a>
   <span class="crumb">/ A1 Rehberi</span>

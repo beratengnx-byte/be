@@ -38,8 +38,8 @@ button{font:inherit;color:inherit}
 .gold{background:linear-gradient(100deg,#B8862F,#F0C674 30%,#FFF1CC 50%,#F0C674 70%,#B8862F);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 6s linear infinite}
 .der{color:var(--der)}.die{color:var(--die)}.das{color:var(--das)}
 /* header */
-#bar{position:fixed;left:0;top:0;height:2px;width:0;background:linear-gradient(90deg,var(--gold2),var(--gold));z-index:60;transition:width .15s}
-header.top{position:sticky;top:0;z-index:50;background:rgba(7,9,15,.72);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border-bottom:1px solid var(--line)}
+#bar{position:fixed;left:0;top:0;height:2px;width:100%;transform:scaleX(0);transform-origin:0 50%;background:linear-gradient(90deg,var(--gold2),var(--gold));z-index:60;transition:transform .12s linear;will-change:transform;view-transition-name:bar}
+header.top{view-transition-name:hdr;transition:background .4s var(--ease),box-shadow .4s var(--ease),border-color .4s;position:sticky;top:0;z-index:50;background:rgba(7,9,15,.72);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;gap:22px;height:72px}
 .logo{display:flex;align-items:center;gap:11px;flex:none}
 .logo b{width:36px;height:36px;border-radius:50%;border:1px solid rgba(240,198,116,.6);display:grid;place-items:center;font:italic 400 19px var(--serif);color:var(--gold)}
@@ -170,7 +170,7 @@ textarea.field{min-height:180px;resize:vertical;line-height:1.6}
 @keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 #view{position:relative;overflow-x:clip;animation:fade .8s var(--ease) both}
 #view.out{animation:none;opacity:0;transform:translateY(10px);filter:blur(6px);transition:all .25s}
-.rv{opacity:0;transform:translateY(26px);filter:blur(4px);transition:opacity 1s var(--ease),transform 1s var(--ease),filter 1s var(--ease);transition-delay:var(--d,0s)}
+.rv{opacity:0;transform:translateY(18px);filter:blur(3px);transition:opacity .7s var(--ease),transform .7s var(--ease),filter .7s var(--ease);transition-delay:var(--d,0s)}
 .rv.in{opacity:1;transform:none;filter:none}
 .ln{display:block;overflow:hidden;padding-bottom:.06em}.ln>span{display:block;animation:line 1.1s var(--ease) both}
 .u{animation:up 1s var(--ease) both}
@@ -182,6 +182,7 @@ textarea.field{min-height:180px;resize:vertical;line-height:1.6}
 .ratio{position:relative;aspect-ratio:16/9;background:#000}.ratio iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 footer.foot{border-top:1px solid var(--line);padding-block:40px;color:var(--mute);font-size:14px}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.rv{opacity:1;transform:none;filter:none}}
+header.top.scrolled{background:rgba(7,9,15,.9);box-shadow:0 10px 30px -18px rgba(0,0,0,.8);border-bottom-color:rgba(240,198,116,.14)}.btn:active{transform:scale(.97);transition-duration:.12s}@media (hover:none){.card:hover,.card.lift:hover{transform:none}}::view-transition-old(root){animation:vtOut .22s cubic-bezier(.2,.8,.2,1) both}::view-transition-new(root){animation:vtIn .5s cubic-bezier(.2,.8,.2,1) both}@keyframes vtOut{to{opacity:0;transform:translateY(-6px)}}@keyframes vtIn{from{opacity:0;transform:translateY(12px)}}.cnt{font-variant-numeric:tabular-nums}.vt #view{animation:none}@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
 </style>
 </head>
 <body>

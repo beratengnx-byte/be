@@ -1308,10 +1308,28 @@ ${s.g.map(g=>`<div class="grp"><h3>${esc(g.h)}</h3><ul class="list${g.qa?' qa':'
 $('side').innerHTML=`<h4>Çalış</h4><a href="#calis"><span class="n">★</span>Kartlar ve test</a>`+GROUPS.map(([t,ids])=>`<h4>${esc(t)}</h4>`+ids.map(id=>{const s=byId[id];return `<a href="#${id}" data-side="${id}"><span class="n">${pad(s.no)}</span>${esc(s.s)}<span class="c" data-cnt="${id}"></span></a>`}).join('')).join('');
 $('jump').innerHTML=`<option value="">Konuya git…</option>`+GROUPS.map(([t,ids])=>`<optgroup label="${esc(t)}">`+ids.map(id=>`<option value="${id}">${pad(byId[id].no)} · ${esc(byId[id].s)}</option>`).join('')+'</optgroup>').join('');
 $('jump').onchange=e=>{if(e.target.value){location.hash=e.target.value;e.target.value=''}};
-$('stats').innerHTML=`<span><b>${R.length}</b> kalıp ve kelime</span><span><b>${ORDER.length}</b> konu</span><span><b>12</b> gramer başlığı</span><span>Sesli dinleme</span>`;
+$('stats').innerHTML=`<span><b class="cnt" data-n="${R.length}">${R.length}</b> kalıp ve kelime</span><span><b class="cnt" data-n="${ORDER.length}">${ORDER.length}</b> konu</span><span><b>12</b> gramer başlığı</span><span>Sesli dinleme</span>`;
 
 /* stack tables: label cells for phones */
 document.querySelectorAll('.stack').forEach(t=>{const hs=[...t.rows[0].cells].map(c=>c.textContent);[...t.tBodies[0].rows].forEach(tr=>[...tr.cells].forEach((c,i)=>c.dataset.l=hs[i]||''))});
+
+/* ---------- motion: reveal, count-up, scroll ---------- */
+const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(()=>{
+  const secs=[...document.querySelectorAll('.sec')];
+  if(!REDUCE&&'IntersectionObserver' in window){
+    secs.forEach(s=>s.classList.add('rv'));
+    const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -6% 0px'});
+    secs.forEach(s=>io.observe(s));
+    if(location.hash){const t=document.getElementById(location.hash.slice(1));if(t)t.classList.add('in')}
+    addEventListener('hashchange',()=>{const t=document.getElementById(location.hash.slice(1));if(t)t.classList.add('in')});
+  }
+  document.querySelectorAll('.cnt[data-n]').forEach(el=>{const n=+el.dataset.n;if(REDUCE)return;const t0=performance.now()+250;const st=t=>{const k=Math.max(0,Math.min(1,(t-t0)/800));el.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(st)};el.textContent='0';requestAnimationFrame(st)});
+  const bar=$('bar'),top=document.querySelector('.top'),tools=document.querySelector('.tools');
+  let tick=false;
+  const onS=()=>{tick=false;const h=document.documentElement,p=h.scrollTop/Math.max(1,h.scrollHeight-h.clientHeight);bar.style.transform=`scaleX(${p.toFixed(4)})`;top.classList.toggle('scrolled',h.scrollTop>8);if(tools)tools.classList.toggle('stuck',getComputedStyle(tools).position==='sticky'&&tools.getBoundingClientRect().top<=65)};
+  addEventListener('scroll',()=>{if(!tick){tick=true;requestAnimationFrame(onS)}},{passive:true});onS();
+})();
 
 /* ---------- progress ---------- */
 function prog(){
@@ -1395,7 +1413,9 @@ function pool(){const v=sel.value;if(v==='all')return base();if(v==='new')return
 function deal(){deck=shuffle(pool());pos=0;flip=false;score=0;asked=0;answered=false;draw()}
 const card=$('card');
 const sayBtn=`<button class="btn" data-act="say">${IC.say} Dinle</button>`;
+let lastKey='';
 function draw(){
+  const key=mode+'|'+pos+'|'+deck.length;if(key!==lastKey&&!REDUCE){card.classList.remove('anim');void card.offsetWidth;card.classList.add('anim')}else if(key===lastKey)card.classList.remove('anim');lastKey=key;
   if(!deck.length){card.innerHTML=`<div class="cde">Tebrikler!</div><p class="ctr">Bu listede çalışılacak kalıp kalmadı. Başka bir konu seç.</p>`;return}
   if(pos>=deck.length){card.innerHTML=`<div class="cde">${mode==='t'?`${score} / ${asked} doğru`:'Deste bitti'}</div><p class="ctr">${mode==='t'?'Güzel iş. Bir tur daha?':'Bütün kartları gördün.'}</p><div class="cbtns"><button class="btn pri" data-act="again">Yeniden karıştır</button></div>`;return}
   const r=deck[pos];

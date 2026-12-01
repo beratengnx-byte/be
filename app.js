@@ -121,14 +121,28 @@ function reveal() {
   if (io) io.disconnect();
   if (!('IntersectionObserver' in window)) { $$('.rv').forEach(e => e.classList.add('in')); return; }
   io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  $$('.grid', view).forEach(g => [...g.children].forEach((c, i) => { if (c.classList.contains('rv') && !c.style.getPropertyValue('--d')) c.style.setProperty('--d', (i % 6 * 0.07) + 's'); }));
   $$('.rv', view).forEach(e => io.observe(e));
+  countUp();
+}
+/* sayı sayacı: .cnt[data-n] ilk göründüğünde 0'dan değerine */
+let cio = null;
+function countUp() {
+  if (cio) cio.disconnect();
+  const els = $$('.cnt[data-n]', view); if (!els.length) return;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const run = el => { const n = +el.dataset.n; if (reduce || !n) { el.textContent = n.toLocaleString('tr-TR'); return; } const t0 = performance.now(); const step = t => { const k = Math.min(1, (t - t0) / 800), v = Math.round(n * (1 - Math.pow(1 - k, 3))); el.textContent = v.toLocaleString('tr-TR'); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
+  if (!('IntersectionObserver' in window)) { els.forEach(run); return; }
+  cio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { run(e.target); cio.unobserve(e.target); } }), { threshold: .4 });
+  els.forEach(e => cio.observe(e));
 }
 document.addEventListener('pointermove', e => {
   const c = e.target.closest && e.target.closest('.spot'); if (!c) return;
   const r = c.getBoundingClientRect();
   c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
 });
-const onScroll = () => { const h = document.documentElement; const p = h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight); $('#bar').style.width = (p * 100) + '%'; };
+const topBar = $('header.top');
+const onScroll = () => { const h = document.documentElement; const p = h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight); $('#bar').style.transform = 'scaleX(' + p.toFixed(4) + ')'; if (topBar) topBar.classList.toggle('scrolled', h.scrollTop > 8); };
 addEventListener('scroll', onScroll, { passive: true });
 
 /* ---------- yönlendirme ---------- */
@@ -154,7 +168,9 @@ function route() {
     reveal(); onScroll();
     document.title = (TITLES[fn.name] || 'Deutschtraum');
   };
-  if (current) { view.classList.add('out'); setTimeout(swap, 220); } else swap();
+  const reduceM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (current && document.startViewTransition && !reduceM) { try { const de = document.documentElement; de.classList.add('vt'); const vt = document.startViewTransition(swap); vt.finished.finally(() => de.classList.remove('vt')); } catch (e) { document.documentElement.classList.remove('vt'); swap(); } }
+  else if (current && !reduceM) { view.classList.add('out'); setTimeout(swap, 220); } else swap();
   current = h;
 }
 const TITLES = {};
@@ -248,7 +264,7 @@ PAGES['ana-sayfa'] = function home() {
     (started ? '<a class="btn pri" href="#unite-' + ukey(lv, nu) + '">Kaldığın yerden devam et · ' + lv + ' ' + nu.num + ' <span class="ar">→</span></a>' : '<a class="btn pri" href="#unite-a1-01">Ünite 01 ile başla <span class="ar">→</span></a>') +
     '<a class="btn" href="#baslangic">Sıfırdan başlangıç rehberi</a><a class="btn" href="#seviye-tespiti" style="border-color:transparent">Seviye tespiti →</a></div>' +
     '<div class="u" style="margin-top:56px;display:flex;flex-wrap:wrap;gap:clamp(24px,4vw,48px);animation-delay:.85s">' +
-    [[TOTALS.units, 'ünite'], [TOTALS.vocab, 'kelime kartı'], [TOTALS.practice, 'alıştırma'], [TOTALS.videos, 'video ders']].map(([n, t]) => '<div><div class="serif" style="font-size:42px;font-weight:300;line-height:1">' + n + '</div><div style="margin-top:8px;font-size:13px;color:var(--mute)">' + t + '</div></div>').join('') + '</div></div>' +
+    [[TOTALS.units, 'ünite'], [TOTALS.vocab, 'kelime kartı'], [TOTALS.practice, 'alıştırma'], [TOTALS.videos, 'video ders']].map(([n, t]) => '<div><div class="serif cnt" data-n="' + (+n || 0) + '" style="font-size:42px;font-weight:300;line-height:1">' + n + '</div><div style="margin-top:8px;font-size:13px;color:var(--mute)">' + t + '</div></div>').join('') + '</div></div>' +
     deckHtml() + '</section>' +
     '<div aria-label="Örnek kelimeler" style="border-block:1px solid var(--line);padding:24px 0;overflow:hidden"><div style="display:flex;width:max-content;animation:marq 52s linear infinite">' + marqueeWords + marqueeWords + '</div></div>' +
     '<section class="band wrap" id="seviyeler"><div class="rv" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:28px"><div><div class="eyebrow">Seviyeler</div><h2 class="h2" style="margin-top:16px">Üç seviye.<br><span class="it mute">Tek kesintisiz yol.</span></h2></div>' +
