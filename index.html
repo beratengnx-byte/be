@@ -10,16 +10,22 @@
 <meta property="og:description" content="54 ünite, aralıklı tekrar, alıştırmalar, diyaloglar ve Goethe sınav provası. Türkçe anlatımla.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%2307090F'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-style='italic' font-size='36' text-anchor='middle' fill='%23F0C674'%3ED%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300;1,9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="color-scheme" content="dark">
+<link rel="preload" href="fonts/inter-400.woff" as="font" type="font/woff" crossorigin>
 <style>
+@font-face{font-family:Lora;src:url(fonts/lora.ttf) format("truetype");font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:Lora;src:url(fonts/lora-italic.ttf) format("truetype");font-weight:400 700;font-style:italic;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter-400.woff) format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter-500.woff) format("woff");font-weight:500;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter-600.woff) format("woff");font-weight:600;font-display:swap}
 /* VOICE: formal, unhurried, a private language academy at night
    IDEA: a bound study book — gilt-edged index cards, ruled tables, chapter numerals
    PICTURE: the flip-card deck and the giant level numeral carry each screen
-   COLOUR and TYPE: ink-black ground, gold leaf accent, der/die/das blue-red-green; Fraunces + Inter
+   COLOUR and TYPE: ink-black ground, gold leaf accent, der/die/das blue-red-green; Lora + Inter
    LAYOUT: wide editorial bands, 1240px content, sticky slim header, everything stacks under 760px */
-:root{color-scheme:dark;--bg:#07090F;--bg2:#0B0E16;--card:#0E121C;--card2:#121826;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);--ink:#F3EFE6;--ink2:#C9CED8;--mute:#9AA2B1;--dim:#6F7787;--gold:#F0C674;--gold2:#C9963C;--goldink:#1A1204;--der:#7AA7FF;--die:#FF8A80;--das:#7FD8A6;--ok:#7FD8A6;--bad:#FF8A80;--ease:cubic-bezier(.2,.8,.2,1);--serif:Fraunces,Georgia,serif;--sans:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+:root{color-scheme:dark;--bg:#07090F;--bg2:#0B0E16;--card:#0E121C;--card2:#121826;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);--ink:#F3EFE6;--ink2:#C9CED8;--mute:#9AA2B1;--dim:#6F7787;--gold:#F0C674;--gold2:#C9963C;--goldink:#1A1204;--der:#7AA7FF;--die:#FF8A80;--das:#7FD8A6;--ok:#7FD8A6;--bad:#FF8A80;--ease:cubic-bezier(.2,.8,.2,1);--serif:Lora,Georgia,serif;--sans:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:90px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -168,8 +174,8 @@ footer.foot{border-top:1px solid var(--line);padding-block:40px;color:var(--mute
 </div>
 </header>
 <div id="sheet" aria-hidden="true"><button class="icon close" id="sheetClose" aria-label="Menüyü kapat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><nav id="sheetNav" aria-label="Mobil menü"></nav></div>
-<main id="view" tabindex="-1"></main>
-<footer class="foot"><div class="wrap" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px"><span class="serif" style="font-size:18px;color:var(--ink)">Deutsch<i class="it gl">traum</i></span><span>Sıfırdan A1–B1 Almanca · Türkçe anlatım · İlerlemeniz bu tarayıcıda saklanır</span></div></footer>
+<main id="view" tabindex="-1"><noscript><p style="padding:40px;text-align:center">Deutschtraum’u kullanmak için tarayıcınızda JavaScript’i açın.</p></noscript></main>
+<footer class="foot"><div class="wrap" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px"><span class="serif" style="font-size:18px;color:var(--ink)">Deutsch<i class="it gl">traum</i></span><span>Sıfırdan A1–B1 Almanca · Türkçe anlatım · <a href="#gizlilik" style="text-decoration:underline;text-underline-offset:3px">Gizlilik ve veriler</a></span></div></footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="data.js"></script>
 <script src="content/a1-1.js"></script>

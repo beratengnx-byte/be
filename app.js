@@ -228,7 +228,7 @@ PAGES['ana-sayfa'] = function home() {
     '<div aria-hidden="true" style="--r:8deg;position:absolute;right:2%;top:24px;width:min(300px,62%);height:380px;border-radius:28px;background:#10141F;border:1px solid var(--line);animation:float 8s 1s ease-in-out infinite;padding:28px"><div class="' + back2.article + '" style="font-size:12px;letter-spacing:.1em">' + back2.article.toUpperCase() + '</div><div class="serif" style="margin-top:10px;font-size:32px;color:var(--dim)">' + esc(back2.word) + '</div></div>' +
     '<button class="flipbox" data-a="flip" aria-label="Kartı çevir: ' + esc(card.article + ' ' + card.word) + '" style="position:absolute;left:50%;top:50%;width:min(340px,80%);height:min(420px,92%);transform:translate(-50%,-50%);padding:0;border:0;background:none;cursor:pointer">' +
     '<div class="flip" id="heroFlip"><div class="face front"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mute)"><span class="' + card.article + '">' + card.article.toUpperCase() + '</span><span>Günün kelimesi · A1</span></div>' +
-    '<div class="serif" style="margin-top:auto;font-weight:300;font-size:clamp(48px,6vw,70px);line-height:1;letter-spacing:-.03em"><span class="it ' + card.article + '">' + card.article + '</span><br>' + esc(card.word) + '</div>' +
+    '<div class="serif" style="margin-top:auto;font-weight:300;font-size:' + (card.word.length > 7 ? 'clamp(38px,4.4vw,54px)' : 'clamp(48px,6vw,70px)') + ';line-height:1;letter-spacing:-.03em;overflow-wrap:anywhere"><span class="it ' + card.article + '">' + card.article + '</span><br>' + esc(card.word) + '</div>' +
     '<div style="margin-top:16px;font-size:15px;color:#AEB5C2">Çoğul: ' + esc(card.plural || '—') + '</div><div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)">Çevirmek için dokunun ↻</div></div>' +
     '<div class="face back"><div style="font-size:12px;letter-spacing:.1em;opacity:.7">TÜRKÇESİ</div><div class="serif" style="margin-top:auto;font-size:clamp(44px,5.4vw,64px);line-height:1">' + esc(card.tr.toLowerCase()) + '</div>' +
     '<div class="serif it" style="margin-top:20px;font-size:20px;line-height:1.4">„' + esc(card.exampleDe) + '“</div><div style="margin-top:6px;font-size:15px;opacity:.8">' + esc(card.exampleTr) + '</div></div></div></button></div></section>' +
@@ -422,7 +422,7 @@ PAGES.kelimeler = function vocab() {
       '<div style="flex:0 1 420px;width:100%"><div class="mute" style="font-size:14px;margin-bottom:14px;display:flex;justify-content:space-between"><span>Kart ' + (ci + 1) + ' / ' + deck.length + '</span><span>' + esc(v.category) + '</span></div>' +
       '<button class="flipbox" data-a="cflip" aria-label="Kartı çevir" style="width:100%;height:440px;padding:0;border:0;background:none;cursor:pointer;display:block;animation:fade .6s var(--ease) both"><div class="flip' + (flipped ? ' on' : '') + '" id="cflip"><div class="face front">' +
       '<div style="display:flex;justify-content:space-between;font-size:12px;letter-spacing:.1em;color:var(--mute)"><span class="' + a + '">' + (a ? a.toUpperCase() : 'KELİME') + '</span><span>' + lv + '</span></div>' +
-      '<div class="serif" style="margin-top:auto;font-weight:300;font-size:clamp(44px,8vw,64px);line-height:1.02;letter-spacing:-.03em">' + (a ? '<span class="it ' + a + '">' + a + '</span><br>' : '') + esc(v.word) + '</div>' +
+      '<div class="serif" style="margin-top:auto;font-weight:300;font-size:' + (v.word.length > 9 ? 'clamp(34px,6vw,48px)' : 'clamp(44px,8vw,64px)') + ';line-height:1.02;letter-spacing:-.03em;overflow-wrap:anywhere">' + (a ? '<span class="it ' + a + '">' + a + '</span><br>' : '') + esc(v.word) + '</div>' +
       '<div style="margin-top:14px;color:#AEB5C2">' + (v.plural ? 'Çoğul: ' + esc(v.plural) : '&nbsp;') + '</div><div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)">Anlamını düşünün, sonra çevirin ↻</div></div>' +
       '<div class="face back"><div style="font-size:12px;letter-spacing:.1em;opacity:.7">TÜRKÇESİ</div><div class="serif" style="margin-top:auto;font-size:clamp(40px,7vw,58px);line-height:1.05">' + esc(v.tr) + '</div>' + (v.exampleDe ? '<div class="serif it" style="margin-top:18px;font-size:19px;line-height:1.4">„' + esc(v.exampleDe) + '“</div><div style="margin-top:6px;font-size:15px;opacity:.8">' + esc(v.exampleTr) + '</div>' : '<div style="margin-top:14px;font-size:14px;opacity:.75">' + esc(v.category) + '</div>') + (v.clue ? '<div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(26,18,4,.2);font-size:14px">' + esc(v.clue) + '</div>' : '') + '</div></div></button></div>' +
       '<div style="flex:0 1 360px;width:100%;display:flex;flex-direction:column;gap:12px"><div style="display:flex;gap:10px;align-items:center">' + sayBtn((a ? a + ' ' : '') + v.word.replace(/\s*\(.*?\)/g, '')) + '<span class="mute" style="font-size:14px">Kelimeyi dinle</span></div>' + (v.exampleDe ? '<div style="display:flex;gap:10px;align-items:center">' + sayBtn(v.exampleDe) + '<span class="mute" style="font-size:14px">Örnek cümleyi dinle</span></div>' : '') +
@@ -697,6 +697,26 @@ PAGES.dilbilgisi = function grammar() {
   H.gjump = d => { const el = $('#g-' + d.v); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 };
 TITLES.grammar = 'Dilbilgisi rehberi — Deutschtraum';
+
+/* ---------- gizlilik ve veriler ---------- */
+PAGES.gizlilik = function privacy() {
+  const keys = (() => { try { return Object.keys(localStorage).filter(k => k.startsWith('deutschakademie')); } catch (e) { return []; } })();
+  const size = keys.reduce((n, k) => { try { return n + (localStorage.getItem(k) || '').length; } catch (e) { return n; } }, 0);
+  const item = (t, d) => '<div class="card rv"><h3 style="font:500 19px var(--sans);letter-spacing:0">' + t + '</h3><p style="margin:10px 0 0;font-size:15.5px;line-height:1.75;color:var(--ink2)">' + d + '</p></div>';
+  render(head('Gizlilik ve veriler', 'Verileriniz <span class="it gold">sizde kalır</span>', 'Deutschtraum’da hesap, sunucu ya da takip yok. Bu sayfa hangi bilginin nerede durduğunu ve onu nasıl sileceğinizi açıklar.') +
+    '<section class="wrap" style="padding-block:40px 110px"><div class="grid g2">' +
+    item('Çerez kullanmıyoruz', 'Site hiçbir çerez yazmaz; reklam, analiz veya takip aracı yoktur. Bu yüzden çerez onay penceresi de göstermiyoruz.') +
+    item('İlerlemeniz yalnızca bu tarayıcıda', 'Tamamlanan üniteler, XP, seri, kelime tekrar zamanları ve sınav yazma taslaklarınız tarayıcınızın yerel depolamasında (localStorage) tutulur. Bu bilgiler hiçbir sunucuya gönderilmez; başka cihazda görünmez.') +
+    item('Dış bağlantılar', 'Yazı tipleri sitenin kendi dosyalarından yüklenir, Google’a istek gitmez. Bir videoyu açtığınızda video, YouTube’un çerezsiz alan adı (youtube-nocookie.com) üzerinden ve yalnızca siz tıkladığınızda yüklenir.') +
+    item('Sesli okuma', 'Almanca okunuşlar tarayıcınızın kendi ses motoruyla, cihazınızda üretilir. Ses kaydı alınmaz, mikrofon kullanılmaz.') +
+    item('Güvenlik', 'Site GitHub Pages üzerinde, her zaman şifreli bağlantıyla (HTTPS) yayınlanır. Sayfa yalnızca kendi dosyalarını çalıştırmaya izin veren katı bir içerik güvenlik politikası (CSP) kullanır; form gönderimi ve gömülü üçüncü taraf kodu yoktur.') +
+    '<div class="card goldc rv"><h3 style="font:500 19px var(--sans);letter-spacing:0">Verilerimi sil</h3><p style="margin:10px 0 18px;font-size:15.5px;line-height:1.75;color:var(--ink2)">Bu tarayıcıda kayıtlı ' + keys.length + ' kayıt var (' + Math.max(1, Math.round(size / 1024)) + ' KB). Silerseniz bütün ilerlemeniz sıfırlanır; bu işlem geri alınamaz.</p><div id="delBox"><button class="btn" data-a="del1">Tüm ilerlememi sil</button></div></div>' +
+    '</div></section>');
+  H.del1 = () => { $('#delBox').innerHTML = '<p style="margin:0 0 12px;color:var(--bad)">Emin misiniz? Bütün ilerlemeniz silinecek.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" data-a="del2">Evet, sil</button><button class="btn" data-a="del0">Vazgeç</button></div>'; };
+  H.del0 = () => { $('#delBox').innerHTML = '<button class="btn" data-a="del1">Tüm ilerlememi sil</button>'; };
+  H.del2 = () => { try { keys.forEach(k => localStorage.removeItem(k)); } catch (e) {} S = Object.assign({}, DEF); hud(); toast('İlerlemeniz silindi'); route(); };
+};
+TITLES.privacy = 'Gizlilik ve veriler — Deutschtraum';
 
 /* ---------- başlat ---------- */
 try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {}); if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k))); } catch (e) {}
