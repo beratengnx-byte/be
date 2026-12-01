@@ -1,0 +1,645 @@
+/* DeutschAkademie — statik uygulama. İçerik data.js içindeki window.DA nesnesinden gelir. */
+{
+const DA = window.DA;
+const LEVELS = ['A1', 'A2', 'B1'];
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const view = $('#view');
+
+/* ---------- kalıcı durum ---------- */
+const KEY = 'deutschakademie:v2';
+const DEF = { level: 'A1', done: {}, xp: 0, streak: 0, last: '', srs: {}, best: {}, rate: 0.9 };
+let S;
+try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { S = Object.assign({}, DEF); }
+if (!LEVELS.includes(S.level)) S.level = 'A1';
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const today = () => new Date().toISOString().slice(0, 10);
+function touchStreak() {
+  const t = today();
+  if (S.last === t) return;
+  const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+  S.streak = S.last === y ? S.streak + 1 : 1;
+  S.last = t;
+}
+function addXP(n, msg) {
+  touchStreak();
+  S.xp += n; save(); hud();
+  toast((msg ? msg + ' · ' : '') + '+' + n + ' XP');
+}
+let toastT;
+function toast(t) {
+  const el = $('#toast'); el.textContent = t; el.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2200);
+}
+function hud() {
+  const lastOk = S.last === today() || S.last === new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+  $('#hStreak').textContent = lastOk ? S.streak : 0;
+  $('#hXp').textContent = S.xp;
+  const i = LEVELS.indexOf(S.level);
+  const bw = ($('#lvl button') || {}).offsetWidth || 52; $('#lvl i').style.width = bw + 'px'; $('#lvl i').style.transform = 'translateX(' + i * bw + 'px)';
+  $$('#lvl button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === S.level));
+}
+
+/* ---------- ses ---------- */
+let voice = null;
+function pickVoice() {
+  try {
+    const vs = speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang));
+    voice = vs.find(v => /Google|Anna|Helena|Katja|Hedda|Markus/i.test(v.name)) || vs[0] || null;
+  } catch (e) {}
+}
+try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {}
+let speakingBtn = null;
+const SPK = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>';
+const WAVE = '<span class="wave" aria-hidden="true"><i></i><i></i><i></i></span>';
+function stopBtn() { if (speakingBtn) { speakingBtn.classList.remove('on'); speakingBtn.innerHTML = SPK; speakingBtn = null; } }
+function speak(text, btn) {
+  if (!('speechSynthesis' in window)) { toast('Tarayıcınız sesli okumayı desteklemiyor'); return; }
+  try {
+    speechSynthesis.cancel(); stopBtn();
+    const u = new SpeechSynthesisUtterance(String(text).replace(/[·/]/g, ', '));
+    u.lang = 'de-DE'; u.rate = S.rate; if (voice) u.voice = voice;
+    if (btn) { speakingBtn = btn; btn.classList.add('on'); btn.innerHTML = WAVE; }
+    u.onend = u.onerror = () => { if (speakingBtn === btn) stopBtn(); };
+    speechSynthesis.speak(u);
+  } catch (e) { stopBtn(); }
+}
+const sayBtn = (text, cls = '') => '<button class="icon ' + cls + '" data-say="' + esc(text) + '" aria-label="Dinle: ' + esc(text) + '">' + SPK + '</button>';
+
+/* ---------- yardımcılar ---------- */
+const L = () => DA.levels[S.level];
+const ukey = (lv, u) => lv.toLowerCase() + '-' + u.num;
+const unitsOf = lv => DA.levels[lv].units;
+const doneCount = lv => unitsOf(lv).filter(u => S.done[ukey(lv, u)]).length;
+const nextUnit = lv => unitsOf(lv).find(u => !S.done[ukey(lv, u)]) || unitsOf(lv)[unitsOf(lv).length - 1];
+const artCls = a => (a === 'der' || a === 'die' || a === 'das') ? a : '';
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const stageName = s => s.replace(/^\d+\.\s*/, '').replace(/\s*\(.*\)$/, '');
+const groupBy = (arr, f) => arr.reduce((m, x) => { const k = f(x); (m[k] = m[k] || []).push(x); return m; }, {});
+const TOTALS = {
+  units: LEVELS.reduce((n, l) => n + unitsOf(l).length, 0),
+  vocab: LEVELS.reduce((n, l) => n + DA.levels[l].vocab.length, 0),
+  quiz: LEVELS.reduce((n, l) => n + DA.levels[l].quiz.length, 0),
+  videos: LEVELS.reduce((n, l) => n + DA.levels[l].videos.length, 0),
+  dialogues: LEVELS.reduce((n, l) => n + DA.levels[l].dialogues.length, 0),
+  phrases: LEVELS.reduce((n, l) => n + DA.levels[l].phrases.length, 0),
+  practice: LEVELS.reduce((n, l) => n + DA.levels[l].quiz.length + DA.levels[l].satzbau.length + DA.levels[l].listening.length, 0)
+};
+const LV_INFO = {
+  A1: { tag: 'Başlangıç', desc: 'Alfabeden Perfekt’e: kendinizi tanıtın, alışveriş yapın, yol ve saat sorun.' },
+  A2: { tag: 'Temel', desc: 'Yan cümleler, sıfat çekimi ve Konjunktiv II ile daha uzun ve daha kibar konuşun.' },
+  B1: { tag: 'Orta', desc: 'İş hayatı, resmi işlemler ve sınav: Almanya’da günlük hayatı kendi dilinizle yönetin.' }
+};
+const NAV = [
+  ['mufredat', 'Müfredat'], ['temeller', 'Temeller'], ['kelimeler', 'Kelimeler'], ['alistirma', 'Alıştırma'],
+  ['diyalog', 'Konuşma'], ['videolar', 'Videolar'], ['sinav', 'Sınav']
+];
+function head(eyebrow, title, lead, right = '') {
+  return '<section class="wrap" style="padding-top:clamp(48px,7vw,96px)"><div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-end;justify-content:space-between">' +
+    '<div style="max-width:780px"><div class="eyebrow u">' + eyebrow + '</div><h1 class="h2 u" style="margin-top:16px;animation-delay:.08s">' + title + '</h1>' +
+    (lead ? '<p class="lead u" style="margin:20px 0 0;animation-delay:.16s">' + lead + '</p>' : '') + '</div>' + right + '</div></section>';
+}
+const tabs = (items, cur, act) => '<div class="tabs" role="tablist">' + items.map(([k, t]) => '<button role="tab" aria-selected="' + (k === cur) + '" data-a="' + act + '" data-v="' + k + '">' + t + '</button>').join('') + '</div>';
+const quizOpt = (text, i, cls, dis) => '<button class="opt ' + (cls || '') + '" data-a="pick" data-i="' + i + '"' + (dis ? ' disabled' : '') + '><b>' + 'ABCD'[i] + '</b><span>' + esc(text) + '</span></button>';
+
+/* ---------- reveal & spotlight ---------- */
+let io = null;
+function reveal() {
+  if (io) io.disconnect();
+  if (!('IntersectionObserver' in window)) { $$('.rv').forEach(e => e.classList.add('in')); return; }
+  io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  $$('.rv', view).forEach(e => io.observe(e));
+}
+document.addEventListener('pointermove', e => {
+  const c = e.target.closest && e.target.closest('.spot'); if (!c) return;
+  const r = c.getBoundingClientRect();
+  c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+});
+const onScroll = () => { const h = document.documentElement; const p = h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight); $('#bar').style.width = (p * 100) + '%'; };
+addEventListener('scroll', onScroll, { passive: true });
+
+/* ---------- yönlendirme ---------- */
+let H = {}; // aktif sayfanın eylemleri
+let current = '';
+function go(name) { if (location.hash.slice(1) === name) route(); else location.hash = name; }
+function route() {
+  const h = (location.hash || '#ana-sayfa').slice(1) || 'ana-sayfa';
+  let fn = PAGES[h], arg = null;
+  const m = h.match(/^unite-(a1|a2|b1)-(\d\d)$/);
+  if (m) { fn = PAGES.unite; arg = { lv: m[1].toUpperCase(), num: m[2] }; }
+  if (!fn) fn = PAGES['ana-sayfa'];
+  try { speechSynthesis.cancel(); } catch (e) {}
+  stopBtn();
+  $$('.modal').forEach(m => m.remove());
+  const swap = () => {
+    H = {};
+    view.classList.remove('out');
+    view.style.animation = 'none'; void view.offsetWidth; view.style.animation = '';
+    fn(arg);
+    $$('#nav a, #sheetNav a').forEach(a => a.classList.toggle('on', h === a.getAttribute('href').slice(1) || (h.startsWith('unite-') && a.getAttribute('href') === '#mufredat')));
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    reveal(); onScroll();
+    document.title = (TITLES[fn.name] || 'DeutschAkademie');
+  };
+  if (current) { view.classList.add('out'); setTimeout(swap, 220); } else swap();
+  current = h;
+}
+const TITLES = {};
+function render(html) { view.innerHTML = html; }
+
+/* ---------- genel tıklama yönetimi ---------- */
+document.addEventListener('click', e => {
+  const s = e.target.closest('[data-say]');
+  if (s) { e.preventDefault(); if (s.classList.contains('on')) { speechSynthesis.cancel(); stopBtn(); } else speak(s.dataset.say, s.classList.contains('icon') ? s : null); return; }
+  const lv = e.target.closest('#lvl button');
+  if (lv) { setLevel(lv.dataset.l); return; }
+  const a = e.target.closest('[data-a]');
+  if (a && H[a.dataset.a]) { e.preventDefault(); H[a.dataset.a](a.dataset, a, e); }
+});
+function setLevel(l) {
+  if (l === S.level) return;
+  S.level = l; save(); hud();
+  const h = location.hash.slice(1);
+  if (h.startsWith('unite-')) go('mufredat'); else route();
+  toast(l + ' seviyesine geçildi');
+}
+const navHtml = NAV.map(([k, t]) => '<a href="#' + k + '">' + t + '</a>').join('');
+$('#nav').innerHTML = navHtml;
+$('#sheetNav').innerHTML = '<a href="#ana-sayfa">Ana sayfa</a>' + NAV.map(([k, t], i) => '<a href="#' + k + '" style="transition-delay:' + (0.05 * (i + 1)) + 's">' + t + '</a>').join('') + '<a href="#seviye-tespiti" style="transition-delay:.45s">Seviye tespiti</a>';
+const sheet = $('#sheet');
+const openSheet = o => { sheet.classList.toggle('open', o); sheet.setAttribute('aria-hidden', !o); document.body.style.overflow = o ? 'hidden' : ''; };
+$('#burger').onclick = () => openSheet(true);
+$('#sheetClose').onclick = () => openSheet(false);
+$('#sheetNav').addEventListener('click', e => { if (e.target.closest('a')) openSheet(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { openSheet(false); const m = $('.modal'); if (m) m.remove(); } });
+
+/* =====================================================================
+   SAYFALAR
+   ===================================================================== */
+const PAGES = {};
+
+/* ---------- ana sayfa ---------- */
+PAGES['ana-sayfa'] = function home() {
+  const lv = S.level;
+  const nouns = DA.levels.A1.vocab.filter(v => artCls(v.article));
+  const card = nouns[(new Date().getDate()) % nouns.length];
+  const back = nouns[(new Date().getDate() + 7) % nouns.length], back2 = nouns[(new Date().getDate() + 13) % nouns.length];
+  const marqueeWords = nouns.slice(0, 14).map(v => '<span style="display:inline-flex;align-items:baseline;gap:10px;padding:0 30px;font:300 30px var(--serif);white-space:nowrap"><span class="it ' + v.article + '">' + v.article + '</span>' + esc(v.word) + '<span style="font:14px var(--sans);color:var(--mute)">' + esc(v.tr.toLowerCase()) + '</span><span class="gl" style="margin-left:30px;font-size:16px">✦</span></span>').join('');
+  const started = LEVELS.some(l => doneCount(l) > 0);
+  const nu = nextUnit(lv);
+  const hl = { sel: lv };
+  const lvlPanel = l => {
+    const us = unitsOf(l), groups = groupBy(us, u => u.stage);
+    return '<div class="lvpanel" style="margin-top:56px;display:flex;flex-wrap:wrap;gap:56px;animation:fade .8s var(--ease) both">' +
+      '<div style="flex:1 1 340px"><div class="serif" style="font-weight:300;font-size:clamp(140px,18vw,220px);line-height:.8;letter-spacing:-.05em"><span class="gold">' + l + '</span></div>' +
+      '<div style="margin-top:26px;font-size:14px;color:var(--mute)">' + LV_INFO[l].tag + ' · ' + us.length + ' ünite · ' + DA.levels[l].vocab.length + ' kelime · ' + DA.levels[l].videos.length + ' video</div>' +
+      '<p style="margin:12px 0 0;max-width:420px;font-size:19px;line-height:1.6;color:var(--ink2)">' + LV_INFO[l].desc + '</p>' +
+      '<div style="margin-top:30px;display:flex;flex-wrap:wrap;gap:12px"><button class="btn" data-a="openlv" data-v="' + l + '">' + l + ' müfredatını aç <span class="ar">→</span></button></div></div>' +
+      '<ol style="flex:1.4 1 520px;margin:0;padding:0;list-style:none;border-top:1px solid var(--line)">' +
+      Object.keys(groups).map((g, gi) => '<li style="padding:22px 6px;border-bottom:1px solid var(--line);display:flex;gap:24px;animation:fade .7s ' + (0.1 + gi * 0.08) + 's var(--ease) both"><span class="serif it gl" style="font-size:22px;width:34px;flex:none">' + (gi + 1) + '</span><div><div style="font-size:18px">' + esc(stageName(g)) + '</div><div style="margin-top:4px;font-size:14px;color:var(--mute)">' + groups[g].map(u => esc(u.title.split(/[:(&—]/)[0].trim())).join(' · ') + '</div></div></li>').join('') + '</ol></div>';
+  };
+  render(
+    '<div aria-hidden="true" style="position:absolute;top:-200px;right:-200px;width:820px;height:820px;border-radius:50%;background:radial-gradient(circle,rgba(217,164,65,.16),rgba(217,164,65,0) 65%);pointer-events:none"></div>' +
+    '<section class="wrap" style="position:relative;padding-block:clamp(56px,8vw,96px) clamp(64px,9vw,120px);display:flex;flex-wrap:wrap;gap:clamp(40px,6vw,72px);align-items:center">' +
+    '<div style="flex:1 1 520px">' +
+    '<div class="u" style="display:inline-flex;align-items:center;gap:12px;padding:8px 16px 8px 12px;border-radius:999px;border:1px solid var(--line2);background:rgba(255,255,255,.03);font-size:13px;color:var(--ink2)"><span style="width:8px;height:8px;border-radius:50%;background:var(--gold);animation:pulse 2s infinite"></span>Türkçe konuşanlar için A1 → B1 Almanca akademisi</div>' +
+    '<h1 class="h1" style="margin-top:32px"><span class="ln"><span style="animation-delay:.12s">Almancayı</span></span><span class="ln"><span style="animation-delay:.24s">sıfırdan</span></span><span class="ln"><span style="animation-delay:.36s" class="it"><span class="gold">B1’e</span> taşıyın.</span></span></h1>' +
+    '<p class="lead u" style="margin:32px 0 0;animation-delay:.55s">Kural Türkçe, ses Almanca, tekrar düzenli. ' + TOTALS.units + ' ünitelik müfredat sizi alfabeden Goethe B1 sınav salonuna kadar, hiçbir konuyu atlatmadan götürür.</p>' +
+    '<div class="u" style="margin-top:40px;display:flex;flex-wrap:wrap;gap:12px;animation-delay:.7s">' +
+    (started ? '<a class="btn pri" href="#unite-' + ukey(lv, nu) + '">Kaldığın yerden devam et · ' + lv + ' ' + nu.num + ' <span class="ar">→</span></a>' : '<a class="btn pri" href="#unite-a1-01">Ünite 01 ile başla <span class="ar">→</span></a>') +
+    '<a class="btn" href="#seviye-tespiti">5 dk seviye tespiti</a></div>' +
+    '<div class="u" style="margin-top:56px;display:flex;flex-wrap:wrap;gap:clamp(24px,4vw,48px);animation-delay:.85s">' +
+    [[TOTALS.units, 'ünite'], [TOTALS.vocab, 'kelime kartı'], [TOTALS.practice, 'alıştırma'], [TOTALS.videos, 'video ders']].map(([n, t]) => '<div><div class="serif" style="font-size:42px;font-weight:300;line-height:1">' + n + '</div><div style="margin-top:8px;font-size:13px;color:var(--mute)">' + t + '</div></div>').join('') + '</div></div>' +
+    '<div class="u" style="flex:1 1 400px;height:clamp(420px,46vw,520px);position:relative;animation-delay:.45s">' +
+    '<div aria-hidden="true" style="--r:-9deg;position:absolute;left:4%;top:60px;width:min(300px,62%);height:380px;border-radius:28px;background:#10141F;border:1px solid var(--line);animation:float 7s ease-in-out infinite;padding:28px"><div class="' + back.article + '" style="font-size:12px;letter-spacing:.1em">' + back.article.toUpperCase() + '</div><div class="serif" style="margin-top:10px;font-size:32px;color:var(--dim)">' + esc(back.word) + '</div></div>' +
+    '<div aria-hidden="true" style="--r:8deg;position:absolute;right:2%;top:24px;width:min(300px,62%);height:380px;border-radius:28px;background:#10141F;border:1px solid var(--line);animation:float 8s 1s ease-in-out infinite;padding:28px"><div class="' + back2.article + '" style="font-size:12px;letter-spacing:.1em">' + back2.article.toUpperCase() + '</div><div class="serif" style="margin-top:10px;font-size:32px;color:var(--dim)">' + esc(back2.word) + '</div></div>' +
+    '<button class="flipbox" data-a="flip" aria-label="Kartı çevir: ' + esc(card.article + ' ' + card.word) + '" style="position:absolute;left:50%;top:50%;width:min(340px,80%);height:min(420px,92%);transform:translate(-50%,-50%);padding:0;border:0;background:none;cursor:pointer">' +
+    '<div class="flip" id="heroFlip"><div class="face front"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mute)"><span class="' + card.article + '">' + card.article.toUpperCase() + '</span><span>Günün kelimesi · A1</span></div>' +
+    '<div class="serif" style="margin-top:auto;font-weight:300;font-size:clamp(48px,6vw,70px);line-height:1;letter-spacing:-.03em"><span class="it ' + card.article + '">' + card.article + '</span><br>' + esc(card.word) + '</div>' +
+    '<div style="margin-top:16px;font-size:15px;color:#AEB5C2">Çoğul: ' + esc(card.plural || '—') + '</div><div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)">Çevirmek için dokunun ↻</div></div>' +
+    '<div class="face back"><div style="font-size:12px;letter-spacing:.1em;opacity:.7">TÜRKÇESİ</div><div class="serif" style="margin-top:auto;font-size:clamp(44px,5.4vw,64px);line-height:1">' + esc(card.tr.toLowerCase()) + '</div>' +
+    '<div class="serif it" style="margin-top:20px;font-size:20px;line-height:1.4">„' + esc(card.exampleDe) + '“</div><div style="margin-top:6px;font-size:15px;opacity:.8">' + esc(card.exampleTr) + '</div></div></div></button></div></section>' +
+    '<div aria-label="Örnek kelimeler" style="border-block:1px solid var(--line);padding:24px 0;overflow:hidden"><div style="display:flex;width:max-content;animation:marq 52s linear infinite">' + marqueeWords + marqueeWords + '</div></div>' +
+    '<section class="band wrap" id="seviyeler"><div class="rv" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:28px"><div><div class="eyebrow">Seviyeler</div><h2 class="h2" style="margin-top:16px">Üç seviye.<br><span class="it mute">Tek kesintisiz yol.</span></h2></div>' +
+    '<div class="lvl" role="group" aria-label="Seviye önizle" id="homeLvl" style="padding:6px"><i style="top:6px;left:6px;width:76px;height:48px;transform:translateX(' + LEVELS.indexOf(lv) * 76 + 'px)"></i>' + LEVELS.map(l => '<button data-a="hl" data-v="' + l + '" aria-pressed="' + (l === lv) + '" style="width:76px;height:48px;font-size:20px">' + l + '</button>').join('') + '</div></div>' +
+    '<div id="lvHost">' + lvlPanel(lv) + '</div></section>' +
+    '<section style="background:var(--bg2);border-block:1px solid var(--line)"><div class="wrap band"><div class="eyebrow rv">Yöntem</div><h2 class="h2 rv" style="margin-top:16px;max-width:860px">Her ünite aynı ritimle akar: <span class="it mute">oku, dinle, uygula, kalıcılaştır.</span></h2>' +
+    '<div class="grid g4" style="margin-top:64px">' + [['Kuralı Türkçe oku', 'Her konu, Türk öğrencinin tam takıldığı noktalara göre sade Türkçeyle anlatılır.'], ['Almanca dinle', 'Tablodaki her cümleyi dinleyin, durdurun ve yüksek sesle tekrar edin.'], ['Alıştırmayı çöz', 'Ünite sonu sorular anında, açıklamalı geri bildirim verir.'], ['Kartlarla kalıcılaştır', 'Aralıklı tekrar, kelimeyi unutmak üzereyken yeniden karşınıza çıkarır.']].map(([t, d], i) =>
+      '<div class="rv" style="--d:' + (i * 0.1) + 's;border-top:1px solid rgba(240,198,116,.5);padding-top:28px"><div class="serif it" style="font-size:48px;font-weight:300;color:#3A4152;line-height:1">' + (i + 1) + '</div><h3 style="margin:14px 0 8px;font:500 20px var(--sans);letter-spacing:0">' + t + '</h3><p style="margin:0;font-size:15px;line-height:1.7;color:#AEB5C2">' + d + '</p></div>').join('') + '</div></div></section>' +
+    '<section class="band wrap"><div class="eyebrow rv">Platform</div><h2 class="h2 rv" style="margin:16px 0 56px">Bir dil okulunun her köşesi,<br><span class="it mute">tek bir yerde.</span></h2><div class="grid g3">' +
+    [['kelimeler', 'Kelime kartları', TOTALS.vocab + ' kelime; artikeli, çoğulu ve örnek cümlesiyle. Aralıklı tekrar ve artikel oyunu.'], ['alistirma', 'Alıştırma', 'Çoktan seçmeli test, cümle kurma ve dinleme: her seviyede yüzlerce soru.'], ['diyalog', 'Konuşma & Yaşam', TOTALS.dialogues + ' diyalog, ' + TOTALS.phrases + ' günlük kalıp, mektup şablonları ve Almanya’da yaşam rehberleri.'], ['temeller', 'Temeller', 'Alfabe, ses birleşimleri, sayılar, günler, aylar ve seviyeye göre telaffuz kuralları.'], ['videolar', 'Video dersler', TOTALS.videos + ' video, ünitelerle eşleşmiş ve kategorilere ayrılmış.'], ['sinav', 'Goethe sınav provası', 'Süreli Lesen ve Hören, Schreiben ve Sprechen görevleri, puan getiren kalıplar.']].map(([h, t, d], i) =>
+      '<a class="card spot rv" style="--d:' + (i % 3 * 0.08) + 's" href="#' + h + '"><h3 class="h3" style="font-weight:400">' + t + '</h3><p style="margin:12px 0 28px;font-size:15px;line-height:1.7;color:#AEB5C2">' + d + '</p><span class="gl" style="font-size:14px">Aç →</span></a>').join('') + '</div></section>' +
+    '<section style="position:relative;border-top:1px solid var(--line);overflow:hidden"><div aria-hidden="true" style="position:absolute;left:50%;top:50%;width:900px;height:500px;transform:translate(-50%,-50%);background:radial-gradient(ellipse,rgba(217,164,65,.18),rgba(217,164,65,0) 65%)"></div>' +
+    '<div class="rv wrap" style="position:relative;max-width:1000px;padding-block:clamp(90px,12vw,150px);text-align:center"><div class="serif it mute" style="font-size:22px">Heute fängst du an.</div><h2 class="serif" style="margin-top:16px;font-weight:300;font-size:clamp(52px,8vw,92px);line-height:.98;letter-spacing:-.035em">Bugün <span class="gold it">başlıyorsunuz.</span></h2>' +
+    '<a class="btn pri" style="margin-top:44px;min-height:58px;padding-inline:34px;font-size:17px" href="#unite-' + ukey(lv, nu) + '">İlk derse geç <span class="ar">→</span></a></div></section>'
+  );
+  H.flip = () => $('#heroFlip').classList.toggle('on');
+  H.openlv = d => { S.level = d.v; save(); hud(); go('mufredat'); };
+  H.hl = d => {
+    if (hl.sel === d.v) return; hl.sel = d.v;
+    $('#homeLvl i').style.transform = 'translateX(' + LEVELS.indexOf(d.v) * 76 + 'px)';
+    $$('#homeLvl button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === d.v));
+    $('#lvHost').innerHTML = lvlPanel(d.v);
+  };
+};
+TITLES.home = 'DeutschAkademie — Sıfırdan B1’e Almanca';
+
+/* ---------- müfredat ---------- */
+PAGES.mufredat = function curriculum() {
+  const lv = S.level, us = unitsOf(lv), dc = doneCount(lv), groups = groupBy(us, u => u.stage);
+  const nu = nextUnit(lv);
+  render(
+    head(lv + ' · ' + LV_INFO[lv].tag + ' müfredatı', 'Adım adım <span class="it gold">' + lv + '</span>', LV_INFO[lv].desc,
+      '<div class="card u" style="flex:0 1 360px;animation-delay:.2s"><div style="display:flex;justify-content:space-between;font-size:14px;color:var(--mute)"><span>İlerleme</span><span>' + dc + ' / ' + us.length + ' ünite</span></div><div class="bar" style="margin:14px 0 20px"><i style="width:0" data-w="' + Math.round(dc / us.length * 100) + '%"></i></div><a class="btn pri" style="width:100%" href="#unite-' + ukey(lv, nu) + '">' + (dc ? 'Devam et' : 'Başla') + ' · Ünite ' + nu.num + ' <span class="ar">→</span></a></div>') +
+    '<section class="wrap" style="padding-block:56px 110px">' +
+    Object.keys(groups).map((g, gi) => '<div style="margin-top:' + (gi ? 64 : 24) + 'px"><div class="rv" style="display:flex;align-items:baseline;gap:16px;padding-bottom:18px;border-bottom:1px solid var(--line)"><span class="serif it gl" style="font-size:26px">' + (gi + 1) + '</span><h2 class="h3">' + esc(stageName(g)) + '</h2><span class="mute" style="font-size:14px;margin-left:auto">' + groups[g].length + ' ünite</span></div>' +
+      '<div class="grid g3" style="margin-top:22px">' + groups[g].map((u, i) => {
+        const d = S.done[ukey(lv, u)];
+        return '<a class="card spot rv" style="--d:' + (i % 3 * 0.07) + 's;display:flex;flex-direction:column;gap:12px;min-height:210px' + (d ? ';border-color:rgba(127,216,166,.35)' : '') + '" href="#unite-' + ukey(lv, u) + '"><div style="display:flex;justify-content:space-between;align-items:center"><span class="serif it gl" style="font-size:30px;font-weight:300">' + u.num + '</span>' +
+          (d ? '<span class="chip" style="border-color:rgba(127,216,166,.5);color:var(--ok)">✓ Tamamlandı</span>' : (u === nu ? '<span class="chip" style="border-color:rgba(240,198,116,.5);color:var(--gold)">Sıradaki</span>' : '')) + '</div>' +
+          '<h3 style="font:500 19px/1.35 var(--sans);letter-spacing:0">' + esc(u.title) + '</h3><p style="margin:0;font-size:14px;line-height:1.6;color:var(--mute)">' + esc(u.subtitle) + '</p></a>';
+      }).join('') + '</div></div>').join('') + '</section>'
+  );
+  requestAnimationFrame(() => setTimeout(() => $$('.bar i[data-w]').forEach(b => b.style.width = b.dataset.w), 300));
+};
+TITLES.curriculum = 'Müfredat — DeutschAkademie';
+
+/* ---------- ünite ---------- */
+PAGES.unite = function unit(arg) {
+  const lv = arg.lv, us = unitsOf(lv), idx = us.findIndex(u => u.num === arg.num);
+  if (idx < 0) { go('mufredat'); return; }
+  if (S.level !== lv) { S.level = lv; save(); hud(); }
+  const u = us[idx], key = ukey(lv, u), prev = us[idx - 1], next = us[idx + 1];
+  const vids = DA.levels[lv].videos.filter(v => (u.linkedVideoNos || []).includes(v.no));
+  const Q = { i: 0, picks: [], qs: u.questions };
+  const quizHtml = () => {
+    if (Q.i >= Q.qs.length) {
+      const sc = Q.picks.filter((p, i) => p === Q.qs[i].correctIndex).length;
+      return '<div style="text-align:center;padding:20px 0;animation:fade .6s var(--ease) both"><div class="serif" style="font-size:72px;font-weight:300;line-height:1;animation:pop .7s var(--ease) both"><span class="gold">' + sc + '</span> / ' + Q.qs.length + '</div><p class="lead" style="margin:16px auto 28px;text-align:center">' + (sc === Q.qs.length ? 'Kusursuz! Bu üniteyi tamamladınız.' : sc >= Q.qs.length / 2 ? 'İyi iş. Yanlışların açıklamalarına göz atıp üniteyi tamamlayabilirsiniz.' : 'Kural tablosunu bir kez daha okuyup tekrar deneyin.') + '</p><div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center"><button class="btn" data-a="qreset">Tekrar çöz</button>' + (S.done[key] ? '' : '<button class="btn pri" data-a="complete">Üniteyi tamamla</button>') + '</div></div>';
+    }
+    const q = Q.qs[Q.i], p = Q.picks[Q.i], answered = p !== undefined;
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><span class="mute" style="font-size:14px">Soru ' + (Q.i + 1) + ' / ' + Q.qs.length + '</span><div class="dots">' + Q.qs.map((x, i) => '<i class="' + (i < Q.i ? (Q.picks[i] === x.correctIndex ? 'ok' : 'bad') : i === Q.i ? 'on' : '') + '"></i>').join('') + '</div></div>' +
+      '<p style="margin:22px 0 20px;font-size:20px;line-height:1.5">' + esc(q.question) + '</p><div style="display:flex;flex-direction:column;gap:10px">' +
+      q.options.map((o, i) => quizOpt(o, i, answered ? (i === q.correctIndex ? 'ok' : i === p ? 'bad' : '') : '', answered)).join('') + '</div>' +
+      (answered ? '<div class="explain"><strong style="color:' + (p === q.correctIndex ? 'var(--ok)' : 'var(--bad)') + '">' + (p === q.correctIndex ? 'Doğru! ' : 'Tam olarak değil. ') + '</strong>' + esc(q.explanation) + '</div><div style="margin-top:18px;text-align:right"><button class="btn pri sm" data-a="qnext">' + (Q.i + 1 < Q.qs.length ? 'Sonraki soru' : 'Sonucu gör') + ' <span class="ar">→</span></button></div>' : '');
+  };
+  const drawQuiz = () => { $('#quizBox').innerHTML = quizHtml(); };
+  render(
+    '<div class="wrap" style="padding-top:clamp(40px,6vw,72px)"><nav aria-label="Konum" class="u" style="font-size:14px;color:var(--mute)"><a href="#mufredat">Müfredat</a> &nbsp;/&nbsp; ' + lv + ' &nbsp;/&nbsp; <span class="gl">Ünite ' + u.num + '</span> &nbsp;·&nbsp; ' + esc(stageName(u.stage)) + '</nav>' +
+    '<h1 class="h2 u" style="margin-top:20px;max-width:1000px;animation-delay:.08s">' + esc(u.title) + '</h1><p class="lead u" style="margin:20px 0 0;max-width:760px;animation-delay:.16s">' + esc(u.subtitle) + '</p>' +
+    (S.done[key] ? '<div class="u" style="margin-top:20px;animation-delay:.2s"><span class="chip" style="border-color:rgba(127,216,166,.5);color:var(--ok)">✓ Bu üniteyi tamamladınız</span></div>' : '') + '</div>' +
+    '<section class="wrap" style="padding-block:40px 110px"><div style="max-width:1080px;display:flex;flex-direction:column;gap:24px">' +
+    '<div class="card goldc u" style="animation-delay:.24s"><div class="eyebrow">Kural</div><p style="margin:12px 0 0;font-size:18px;line-height:1.75;color:#E3E6EC">' + esc(u.rule) + '</p></div>' +
+    '<div class="tbl rv"><table class="stack"><thead><tr>' + u.headers.map(h => '<th>' + esc(h) + '</th>').join('') + '<th style="width:70px">Dinle</th></tr></thead><tbody>' +
+    u.rows.map(r => '<tr>' + r.cells.map(c => '<td>' + esc(c) + '</td>').join('') + '<td class="act">' + (r.speakText ? sayBtn(r.speakText, 'sm') : '') + '</td></tr>').join('') + '</tbody></table></div>' +
+    '<div class="grid g2"><div class="card rv"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px"><div class="eyebrow" style="color:var(--mute)">Örnek cümle</div>' + sayBtn(u.exampleDe) + '</div><p class="serif" style="margin:10px 0 8px;font-weight:300;font-size:25px;line-height:1.4">„' + esc(u.exampleDe) + '“</p><p style="margin:0;color:var(--mute)">' + esc(u.exampleTr) + '</p></div>' +
+    '<div class="card rv" style="--d:.08s;background:linear-gradient(160deg,var(--gold),var(--gold2));border:0;color:var(--goldink)"><div style="font-size:13px;opacity:.75">Aklında kalsın</div><p style="margin:12px 0 0;font-size:17px;line-height:1.7">' + esc(u.remember) + '</p></div></div>' +
+    (vids.length ? '<div class="rv"><h2 class="h3" style="margin:20px 0 16px">Bu üniteyle ilgili <span class="it gl">videolar</span></h2><div class="grid g3">' + vids.map(videoCard).join('') + '</div></div>' : '') +
+    '<div class="card rv" style="background:var(--bg2);margin-top:20px"><h2 class="h3">Ünite <span class="it gl">alıştırması</span></h2><div id="quizBox" style="margin-top:20px"></div></div>' +
+    '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-top:12px">' + (prev ? '<a class="btn" href="#unite-' + ukey(lv, prev) + '">← Ünite ' + prev.num + '</a>' : '<span></span>') +
+    (next ? '<a class="btn pri" href="#unite-' + ukey(lv, next) + '">Ünite ' + next.num + ' · ' + esc(next.title.split(/[:(&—]/)[0].trim()) + ' <span class="ar">→</span></a>' : (lv !== 'B1' ? '<button class="btn pri" data-a="nextlv">' + LEVELS[LEVELS.indexOf(lv) + 1] + ' seviyesine geç <span class="ar">→</span></button>' : '<a class="btn pri" href="#sinav">Goethe B1 provasına gir <span class="ar">→</span></a>')) + '</div></div></section>'
+  );
+  drawQuiz();
+  H.pick = d => { if (Q.picks[Q.i] !== undefined) return; Q.picks[Q.i] = +d.i; if (+d.i === Q.qs[Q.i].correctIndex) addXP(5); drawQuiz(); };
+  H.qnext = () => { Q.i++; drawQuiz(); $('#quizBox').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  H.qreset = () => { Q.i = 0; Q.picks = []; drawQuiz(); };
+  H.complete = () => { S.done[key] = true; save(); addXP(20, 'Ünite ' + u.num + ' tamamlandı'); drawQuiz(); };
+  H.nextlv = () => { const n = LEVELS[LEVELS.indexOf(lv) + 1]; S.level = n; save(); hud(); go('unite-' + n.toLowerCase() + '-01'); };
+  bindVideos();
+};
+TITLES.unit = 'Ünite — DeutschAkademie';
+
+/* ---------- videolar ---------- */
+function videoCard(v) {
+  return '<button class="card spot lift" data-a="video" data-vid="' + esc(v.vid) + '" data-t="' + esc(v.title) + '" style="text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:14px;min-height:170px"><div style="display:flex;justify-content:space-between;align-items:center;width:100%"><span class="serif it gl" style="font-size:24px">' + String(v.no).padStart(2, '0') + '</span><span style="width:44px;height:44px;border-radius:50%;border:1px solid rgba(240,198,116,.5);display:grid;place-items:center;color:var(--gold)"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span></div><span style="font-size:16px;line-height:1.45">' + esc(v.title) + '</span><span class="mute" style="font-size:13px;margin-top:auto">' + esc(v.category) + '</span></button>';
+}
+const framed = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+function bindVideos() {
+  H.video = d => {
+    const url = 'https://www.youtube.com/watch?v=' + encodeURIComponent(d.vid);
+    const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', d.t);
+    m.innerHTML = '<div class="box">' + (framed ? '<div style="padding:36px"><div class="eyebrow">Video</div><h3 class="h3" style="margin:12px 0 14px">' + esc(d.t) + '</h3><p class="mute" style="margin:0 0 24px">Bu önizlemede video gömülü oynatılamıyor; YouTube’da açın.</p>' : '<div class="ratio"><iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(d.vid) + '?autoplay=1&rel=0" title="' + esc(d.t) + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div><div style="padding:20px 24px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center"><span style="font-size:16px">' + esc(d.t) + '</span>') +
+      '<div style="display:flex;gap:10px"><a class="btn sm" href="' + url + '" target="_blank" rel="noopener">YouTube’da aç</a><button class="btn pri sm" data-close>Kapat</button></div></div></div>';
+    m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) m.remove(); });
+    document.body.appendChild(m);
+  };
+}
+PAGES.videolar = function videos() {
+  const lv = S.level, vs = DA.levels[lv].videos, cats = ['Tümü', ...new Set(vs.map(v => v.category))];
+  let cat = 'Tümü';
+  const list = () => vs.filter(v => cat === 'Tümü' || v.category === cat).map(videoCard).join('');
+  render(head(lv + ' · ' + vs.length + ' video', 'Video <span class="it gold">dersler</span>', 'Her video bir üniteyle eşleşir. Konuyu önce videodan dinleyin, sonra ünite sayfasında pekiştirin.') +
+    '<section class="wrap" style="padding-block:36px 110px"><div class="chips u" style="animation-delay:.2s" id="vcats">' + cats.map(c => '<button class="chip" data-a="vcat" data-v="' + esc(c) + '" aria-pressed="' + (c === cat) + '">' + esc(c) + '</button>').join('') + '</div><div class="grid g3" id="vlist" style="margin-top:28px">' + list() + '</div></section>');
+  H.vcat = d => { cat = d.v; $$('#vcats button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === cat)); const l = $('#vlist'); l.style.animation = 'none'; void l.offsetWidth; l.style.animation = 'fade .6s var(--ease) both'; l.innerHTML = list(); };
+  bindVideos();
+};
+TITLES.videos = 'Videolar — DeutschAkademie';
+
+/* ---------- temeller ---------- */
+PAGES.temeller = function basics() {
+  const B = DA.basics, lv = S.level;
+  const cell = (big, small, say, sub) => '<button class="card spot lift" data-say="' + esc(say) + '" style="text-align:left;cursor:pointer;padding:20px 22px;border-radius:20px;display:flex;flex-direction:column;gap:6px"><span class="serif" style="font-size:30px;font-weight:300;line-height:1.1">' + big + '</span><span style="font-size:14px;color:var(--gold)">' + esc(small) + '</span>' + (sub ? '<span class="mute" style="font-size:13px">' + esc(sub) + '</span>' : '') + '</button>';
+  const sec = (t, sub, body, i) => '<div class="rv" style="--d:' + (i || 0) * 0.05 + 's;margin-top:64px"><div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:14px;padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:22px"><h2 class="h3">' + t + '</h2><span class="mute" style="font-size:14px">' + sub + '</span></div>' + body + '</div>';
+  const ruleTbl = rows => '<div class="tbl"><table class="stack"><thead><tr><th>Kalıp</th><th>Kural</th><th>Örnek</th><th>Okunuş</th><th style="width:70px">Dinle</th></tr></thead><tbody>' + rows.map(r => '<tr><td>' + esc(r.pattern) + '</td><td style="font-size:15px;color:var(--ink2)">' + esc(r.ruleTr) + '</td><td>' + esc(r.exampleDe) + '<div class="mute" style="font-size:13px">' + esc(r.exampleTr) + '</div></td><td class="gl it">' + esc(r.exampleReading) + '</td><td class="act">' + sayBtn(r.exampleDe, 'sm') + '</td></tr>').join('') + '</tbody></table></div>';
+  const bodies = {
+    A1: sec('Alfabe', 'Harfe dokunun, okunuşunu dinleyin', '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px">' + B.GERMAN_ALPHABET.map(a => cell(esc(a.upper) + ' <span class="mute">' + esc(a.lower) + '</span>', a.phoneticTr, a.upper + '. ' + a.exampleWord, a.exampleWord + ' · ' + a.exampleTr)).join('') + '</div>') +
+      sec('Ses birleşimleri', 'Türkçeden farklı okunan harf grupları', '<div class="grid g4">' + B.SOUND_COMBOS.map(s => cell(esc(s.combo), '→ ' + s.soundTr, s.exampleDe, s.exampleDe + ' [' + s.exampleReading + '] · ' + s.exampleTr)).join('') + '</div>', 1) +
+      sec('Sayılar', '0’dan başlayarak', '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px">' + B.CORE_NUMBERS.map(n => cell(String(n.num), n.de, n.de, '[' + n.phoneticTr + ']')).join('') + '</div>', 2) +
+      sec('Günler', 'Haftanın günleri', '<div class="grid g4">' + B.WEEKDAYS.map(w => cell(esc(w.de), w.tr, w.de, '[' + w.phoneticTr + ']')).join('') + '</div>', 3) +
+      sec('Aylar', 'Yılın ayları', '<div class="grid g4">' + B.MONTHS_SEASONS.map(w => cell(esc(w.de), w.tr, w.de, '[' + w.phoneticTr + ']')).join('') + '</div>', 4),
+    A2: sec('A2 telaffuz kuralları', 'Vurgu ve son ekler', ruleTbl(B.A2_PRONUNCIATION_RULES)) +
+      sec('Sıra sayıları', 'Tarih söylerken: am ersten…', '<div class="grid g4">' + B.ORDINAL_NUMBERS.map(o => cell(o.num + '.', o.withAm, o.withAm, o.base + ' · [' + o.phoneticTr + ']' + (o.note ? ' · ' + o.note : ''))).join('') + '</div>', 1) +
+      sec('Büyük sayılar & kesirler', '', '<div class="grid g4">' + B.LARGE_NUMBERS_AND_FRACTIONS.map(o => cell(esc(o.label), o.de, o.de, o.tr + ' · [' + o.phoneticTr + ']')).join('') + '</div>', 2) +
+      sec('Zaman ifadeleri', '', '<div class="grid g3">' + B.A2_TIME_EXPRESSIONS.map(o => cell(esc(o.de), o.tr, o.example, '„' + o.example + '“')).join('') + '</div>', 3),
+    B1: sec('B1 telaffuz kuralları', 'Ön ek vurguları ve ses olayları', ruleTbl(B.B1_PRONUNCIATION_RULES)) +
+      sec('Modal parçacıklar', 'doch, mal, ja… konuşmayı doğal yapan küçük kelimeler', '<div class="grid g2">' + B.B1_MODAL_PARTICLES.map(m => '<div class="card"><div style="display:flex;justify-content:space-between;gap:12px"><span class="serif it gl" style="font-size:34px;font-weight:300">' + esc(m.particle) + '</span>' + sayBtn(m.exampleDe) + '</div><div style="margin-top:8px;font-weight:500">' + esc(m.meaningTr) + '</div><p class="mute" style="margin:6px 0 14px;font-size:15px">' + esc(m.usage) + '</p><div class="serif" style="font-size:19px">„' + esc(m.exampleDe) + '“</div><div class="mute" style="font-size:14px">' + esc(m.exampleTr) + '</div></div>').join('') + '</div>', 1) +
+      sec('İstatistik ifadeleri', 'Grafik anlatırken', '<div class="grid g3">' + B.B1_STAT_EXPRESSIONS.map(o => cell(esc(o.label), o.de, o.de, o.tr)).join('') + '</div>', 2)
+  };
+  render(head('Temeller', 'Sağlam <span class="it gold">temeller</span>', 'Her karta dokunun ve Almanca okunuşunu dinleyin. Seviye değiştirdikçe o seviyenin telaffuz ve sayı konuları açılır.', tabs(LEVELS.map(l => [l, l + ' temelleri']), lv, 'blv')) +
+    '<section class="wrap" id="bHost" style="padding-bottom:110px">' + bodies[lv] + '</section>');
+  H.blv = d => { S.level = d.v; save(); hud(); route(); };
+};
+TITLES.basics = 'Temeller — DeutschAkademie';
+
+/* ---------- kelimeler ---------- */
+const DAY = 864e5;
+function srsDue(lv) {
+  const now = Date.now(), vs = DA.levels[lv].vocab;
+  const due = vs.filter(v => S.srs[v.id] && S.srs[v.id].n <= now);
+  const fresh = vs.filter(v => !S.srs[v.id]).slice(0, Math.max(0, 10 - due.length));
+  return due.concat(fresh);
+}
+function srsRate(id, r) {
+  const c = S.srs[id] || { reps: 0, iv: 0, ef: 2.5, n: 0 };
+  if (r === 0) { c.reps = 0; c.iv = 0; c.ef = Math.max(1.3, c.ef - 0.2); c.n = Date.now() + 10 * 60e3; }
+  else {
+    c.reps++;
+    c.iv = c.reps === 1 ? (r === 1 ? 1 : r === 2 ? 1 : 3) : c.reps === 2 ? (r === 1 ? 3 : r === 2 ? 6 : 8) : Math.round(c.iv * (r === 1 ? 1.2 : r === 2 ? c.ef : c.ef * 1.3));
+    c.ef = Math.max(1.3, c.ef + (r === 1 ? -0.15 : r === 3 ? 0.15 : 0));
+    c.n = Date.now() + c.iv * DAY;
+  }
+  S.srs[id] = c; save();
+}
+PAGES.kelimeler = function vocab() {
+  const lv = S.level, V = DA.levels[lv].vocab;
+  let tab = 'kart';
+  const learned = V.filter(v => S.srs[v.id] && S.srs[v.id].reps > 0).length;
+  render(head(lv + ' · ' + V.length + ' kelime', 'Kelime <span class="it gold">kartları</span>', 'Kartı çevirin, ne kadar iyi bildiğinizi işaretleyin. Aralıklı tekrar, her kelimeyi unutmak üzereyken yeniden karşınıza çıkarır.',
+    '<div class="u" style="animation-delay:.2s;min-width:240px"><div style="display:flex;justify-content:space-between;font-size:14px;color:var(--mute)"><span>Öğrenilen</span><span>' + learned + ' / ' + V.length + '</span></div><div class="bar" style="margin-top:10px"><i style="width:' + Math.round(learned / V.length * 100) + '%"></i></div></div>') +
+    '<section class="wrap" style="padding-block:36px 110px"><div class="u" style="animation-delay:.25s">' + tabs([['kart', 'Kartlar'], ['oyun', 'Artikel oyunu'], ['liste', 'Kelime listesi']], tab, 'vtab') + '</div><div id="vHost" style="margin-top:36px"></div></section>');
+  const host = () => $('#vHost');
+  /* kartlar */
+  let deck = srsDue(lv), ci = 0, flipped = false;
+  const ivText = (id, r) => { const c = S.srs[id] || { reps: 0, iv: 0, ef: 2.5 }; if (r === 0) return '10 dk'; const reps = c.reps + 1; const iv = reps === 1 ? (r === 3 ? 3 : 1) : reps === 2 ? (r === 1 ? 3 : r === 2 ? 6 : 8) : Math.round(c.iv * (r === 1 ? 1.2 : r === 2 ? c.ef : c.ef * 1.3)); return iv + ' gün'; };
+  const drawCards = () => {
+    if (ci >= deck.length) { host().innerHTML = '<div class="card goldc" style="text-align:center;padding:64px 24px;animation:fade .6s var(--ease) both"><div class="serif" style="font-size:56px;font-weight:300;animation:pop .7s var(--ease) both"><span class="gold it">Bravo!</span></div><p class="lead" style="margin:14px auto 28px;text-align:center">Bugünkü tekrarlarınız bitti. Yeni kartlar yarın yine burada olacak.</p><button class="btn" data-a="vtab" data-v="oyun">Artikel oyununa geç <span class="ar">→</span></button></div>'; return; }
+    const v = deck[ci], a = artCls(v.article);
+    host().innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:40px;align-items:center;justify-content:center">' +
+      '<div style="flex:0 1 420px;width:100%"><div class="mute" style="font-size:14px;margin-bottom:14px;display:flex;justify-content:space-between"><span>Kart ' + (ci + 1) + ' / ' + deck.length + '</span><span>' + esc(v.category) + '</span></div>' +
+      '<button class="flipbox" data-a="cflip" aria-label="Kartı çevir" style="width:100%;height:440px;padding:0;border:0;background:none;cursor:pointer;display:block;animation:fade .6s var(--ease) both"><div class="flip' + (flipped ? ' on' : '') + '" id="cflip"><div class="face front">' +
+      '<div style="display:flex;justify-content:space-between;font-size:12px;letter-spacing:.1em;color:var(--mute)"><span class="' + a + '">' + (a ? a.toUpperCase() : 'KELİME') + '</span><span>' + lv + '</span></div>' +
+      '<div class="serif" style="margin-top:auto;font-weight:300;font-size:clamp(44px,8vw,64px);line-height:1.02;letter-spacing:-.03em">' + (a ? '<span class="it ' + a + '">' + a + '</span><br>' : '') + esc(v.word) + '</div>' +
+      '<div style="margin-top:14px;color:#AEB5C2">' + (v.plural ? 'Çoğul: ' + esc(v.plural) : '&nbsp;') + '</div><div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)">Anlamını düşünün, sonra çevirin ↻</div></div>' +
+      '<div class="face back"><div style="font-size:12px;letter-spacing:.1em;opacity:.7">TÜRKÇESİ</div><div class="serif" style="margin-top:auto;font-size:clamp(40px,7vw,58px);line-height:1.05">' + esc(v.tr) + '</div><div class="serif it" style="margin-top:18px;font-size:19px;line-height:1.4">„' + esc(v.exampleDe) + '“</div><div style="margin-top:6px;font-size:15px;opacity:.8">' + esc(v.exampleTr) + '</div>' + (v.clue ? '<div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(26,18,4,.2);font-size:14px">' + esc(v.clue) + '</div>' : '') + '</div></div></button></div>' +
+      '<div style="flex:0 1 360px;width:100%;display:flex;flex-direction:column;gap:12px"><div style="display:flex;gap:10px;align-items:center">' + sayBtn((a ? a + ' ' : '') + v.word) + '<span class="mute" style="font-size:14px">Kelimeyi dinle</span></div>' + '<div style="display:flex;gap:10px;align-items:center">' + sayBtn(v.exampleDe) + '<span class="mute" style="font-size:14px">Örnek cümleyi dinle</span></div>' +
+      (flipped ? '<div class="mute" style="font-size:14px;margin-top:10px">Ne kadar iyi bildiniz?</div><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;animation:fade .5s var(--ease) both">' +
+        [['Tekrar', 0, 'var(--bad)'], ['Zor', 1, '#E7B15C'], ['İyi', 2, 'var(--ink)'], ['Kolay', 3, 'var(--ok)']].map(([t, r, c]) => '<button class="btn" data-a="rate" data-r="' + r + '" style="flex-direction:column;gap:2px;min-height:64px;border-radius:18px"><span style="color:' + c + ';font-weight:600">' + t + '</span><span class="mute" style="font-size:12px">' + ivText(v.id, r) + '</span></button>').join('') + '</div>'
+        : '<button class="btn pri" data-a="cflip" style="margin-top:10px">Cevabı göster</button>') + '</div></div>';
+  };
+  /* artikel oyunu */
+  const pool = shuffle(DA.levels[lv].artikel.filter(x => artCls(x.article)));
+  let gi = 0, gs = 0, gstreak = 0, gans = null;
+  const drawGame = () => {
+    const w = pool[gi % pool.length];
+    host().innerHTML = '<div style="max-width:720px;margin:0 auto;text-align:center"><div style="display:flex;justify-content:center;gap:28px;color:var(--mute);font-size:14px"><span>Puan <strong style="color:var(--ink)">' + gs + '</strong></span><span>Seri <strong class="gl">' + gstreak + '</strong></span><span>' + (gi + 1) + '. kelime</span></div>' +
+      '<div id="gWord" class="serif" style="margin-top:44px;font-weight:300;font-size:clamp(56px,10vw,104px);line-height:1;letter-spacing:-.03em;animation:fade .6s var(--ease) both">' + (gans ? '<span class="it ' + w.article + '" style="animation:pop .6s var(--ease) both;display:inline-block">' + w.article + '</span> ' : '<span class="mute">___</span> ') + esc(w.word) + '</div><div class="mute" style="margin-top:14px;font-size:17px">' + esc(w.tr) + '</div>' +
+      '<div style="margin-top:44px;display:flex;justify-content:center;gap:14px;flex-wrap:wrap">' + ['der', 'die', 'das'].map(a => '<button class="btn" data-a="gpick" data-v="' + a + '" ' + (gans ? 'disabled' : '') + ' style="min-width:130px;min-height:64px;font:italic 300 28px var(--serif);border-radius:20px;' + (gans && a === w.article ? 'border-color:var(--ok);background:rgba(127,216,166,.1);opacity:1;' : gans === a ? 'border-color:var(--bad);background:rgba(255,138,128,.1);opacity:1;' : '') + '"><span class="' + a + '">' + a + '</span></button>').join('') + '</div>' +
+      (gans ? '<div class="explain" style="text-align:left;margin-top:28px"><strong style="color:' + (gans === w.article ? 'var(--ok)' : 'var(--bad)') + '">' + (gans === w.article ? 'Doğru! ' : 'Doğrusu: ' + w.article + ' ' + esc(w.word) + '. ') + '</strong>' + esc(w.hint || '') + '</div><button class="btn pri" data-a="gnext" style="margin-top:20px">Sonraki kelime <span class="ar">→</span></button>' : '') + '</div>';
+  };
+  /* liste */
+  let q = '', cat = 'Tümü';
+  const cats = ['Tümü', ...new Set(V.map(v => v.category))];
+  const drawListBody = () => {
+    const f = V.filter(v => (cat === 'Tümü' || v.category === cat) && (!q || (v.word + ' ' + v.tr + ' ' + (v.plural || '')).toLocaleLowerCase('tr').includes(q)));
+    $('#lBody').innerHTML = f.length ? f.map(v => '<tr><td><span class="it ' + artCls(v.article) + '">' + (artCls(v.article) ? v.article : '') + '</span> ' + esc(v.word) + '</td><td>' + esc(v.tr) + '</td><td class="mute">' + esc(v.plural || '—') + '</td><td style="font-size:14px;color:var(--ink2)">' + esc(v.exampleDe) + '</td><td class="act">' + sayBtn((artCls(v.article) ? v.article + ' ' : '') + v.word + '. ' + v.exampleDe, 'sm') + '</td></tr>').join('') : '<tr><td colspan="5" class="mute" style="padding:40px;text-align:center;font-family:var(--sans);font-size:15px">Aramanızla eşleşen kelime yok.</td></tr>';
+    $('#lCount').textContent = f.length + ' kelime';
+  };
+  const drawList = () => {
+    host().innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center"><label style="flex:1 1 280px"><span class="mute" style="font-size:13px;display:block;margin-bottom:6px">Kelime ara (Almanca veya Türkçe)</span><input class="field" id="lq" type="search" placeholder="örn. Haus, ev" value="' + esc(q) + '"></label><span id="lCount" class="mute" style="font-size:14px;align-self:flex-end;padding-bottom:14px"></span></div>' +
+      '<div class="chips" style="margin:18px 0 22px" id="lcats">' + cats.map(c => '<button class="chip" data-a="lcat" data-v="' + esc(c) + '" aria-pressed="' + (c === cat) + '">' + esc(c) + '</button>').join('') + '</div>' +
+      '<div class="tbl"><table class="stack"><thead><tr><th>Kelime</th><th>Türkçe</th><th>Çoğul</th><th>Örnek</th><th style="width:70px">Dinle</th></tr></thead><tbody id="lBody"></tbody></table></div>';
+    $('#lq').addEventListener('input', e => { q = e.target.value.trim().toLocaleLowerCase('tr'); drawListBody(); });
+    drawListBody();
+  };
+  const draw = () => { const h = host(); h.style.animation = 'none'; void h.offsetWidth; h.style.animation = 'fade .6s var(--ease) both'; (tab === 'kart' ? drawCards : tab === 'oyun' ? drawGame : drawList)(); };
+  H.vtab = d => { tab = d.v; $$('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === tab)); draw(); };
+  H.cflip = () => { if (flipped) { $('#cflip').classList.toggle('on'); return; } flipped = true; drawCards(); };
+  H.rate = d => { const v = deck[ci]; srsRate(v.id, +d.r); if (+d.r > 0) addXP(+d.r === 3 ? 4 : 3); ci++; flipped = false; drawCards(); };
+  H.gpick = d => { const w = pool[gi % pool.length]; gans = d.v; if (d.v === w.article) { gs += 10; gstreak++; addXP(2); } else { gstreak = 0; } drawGame(); if (d.v !== w.article) $('#gWord').classList.add('shake'); };
+  H.gnext = () => { gi++; gans = null; drawGame(); };
+  H.lcat = d => { cat = d.v; $$('#lcats button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === cat)); drawListBody(); };
+  draw();
+};
+TITLES.vocab = 'Kelimeler — DeutschAkademie';
+
+/* ---------- alıştırma ---------- */
+PAGES.alistirma = function practice() {
+  const lv = S.level, D = DA.levels[lv];
+  let tab = 'test';
+  render(head(lv + ' · alıştırma merkezi', 'Pratik, <span class="it gold">pratik, pratik</span>', 'Çoktan seçmeli test, cümle kurma ve dinleme. Her doğru cevap XP kazandırır.') +
+    '<section class="wrap" style="padding-block:36px 110px"><div class="u" style="animation-delay:.2s">' + tabs([['test', 'Test (' + D.quiz.length + ')'], ['cumle', 'Cümle kurma (' + D.satzbau.length + ')'], ['dinle', 'Dinleme (' + D.listening.length + ')']], tab, 'ptab') + '</div><div id="pHost" class="card" style="margin-top:32px;background:var(--bg2);max-width:900px"></div></section>');
+  const host = () => $('#pHost');
+  /* test */
+  const topics = ['Karışık', ...new Set(D.quiz.map(q => q.topic))];
+  let topic = 'Karışık', set = [], qi = 0, picks = [];
+  const newSet = () => { const pool = topic === 'Karışık' ? D.quiz : D.quiz.filter(q => q.topic === topic); set = shuffle(pool).slice(0, 10); qi = 0; picks = []; };
+  newSet();
+  const drawTest = () => {
+    if (qi >= set.length) {
+      const sc = picks.filter((p, i) => p === set[i].correctIndex).length, bk = 'quiz-' + lv;
+      if (!S.best[bk] || sc / set.length > S.best[bk]) { S.best[bk] = sc / set.length; save(); }
+      host().innerHTML = '<div style="text-align:center;padding:24px 0;animation:fade .6s var(--ease) both"><div class="serif" style="font-size:80px;font-weight:300;line-height:1;animation:pop .7s var(--ease) both"><span class="gold">' + sc + '</span> / ' + set.length + '</div><p class="lead" style="margin:16px auto 28px;text-align:center">' + (sc >= set.length * .8 ? 'Harika bir sonuç.' : sc >= set.length * .5 ? 'İyi gidiyorsunuz; yanlış yaptığınız konuları üniteden tekrar edin.' : 'Bu konulara ünite sayfalarından bir kez daha bakın.') + '</p><button class="btn pri" data-a="tnew">Yeni 10 soru <span class="ar">→</span></button></div>';
+      return;
+    }
+    const q = set[qi], p = picks[qi], ans = p !== undefined;
+    host().innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center"><label style="display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute)">Konu <select class="field" id="tsel" style="width:auto;min-height:40px;padding:6px 12px;font-size:14px">' + topics.map(t => '<option' + (t === topic ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select></label><div class="dots">' + set.map((x, i) => '<i class="' + (i < qi ? (picks[i] === x.correctIndex ? 'ok' : 'bad') : i === qi ? 'on' : '') + '"></i>').join('') + '</div></div>' +
+      '<div class="chip" style="margin-top:24px">' + esc(q.topic) + '</div><p class="serif" style="margin:16px 0 22px;font-size:clamp(22px,3vw,28px);font-weight:300;line-height:1.35;animation:fade .5s var(--ease) both">' + esc(q.prompt) + '</p><div style="display:flex;flex-direction:column;gap:10px">' + q.options.map((o, i) => quizOpt(o, i, ans ? (i === q.correctIndex ? 'ok' : i === p ? 'bad' : '') : '', ans)).join('') + '</div>' +
+      (ans ? '<div class="explain"><strong style="color:' + (p === q.correctIndex ? 'var(--ok)' : 'var(--bad)') + '">' + (p === q.correctIndex ? 'Doğru! ' : 'Tam olarak değil. ') + '</strong>' + esc(q.explanation) + '</div><div style="margin-top:18px;text-align:right"><button class="btn pri sm" data-a="tnext">' + (qi + 1 < set.length ? 'Sonraki' : 'Sonuç') + ' <span class="ar">→</span></button></div>' : '');
+    $('#tsel').onchange = e => { topic = e.target.value; newSet(); drawTest(); };
+  };
+  /* cümle kurma */
+  let si = 0, built = [], sres = null;
+  const sitems = shuffle(D.satzbau);
+  let tiles = [];
+  const norm = s => s.replace(/\s+/g, ' ').replace(/\s([,.!?])/g, '$1').trim();
+  const initS = () => { tiles = shuffle(sitems[si % sitems.length].words.map((w, i) => ({ w, i }))); built = []; sres = null; };
+  initS();
+  const drawS = () => {
+    const it = sitems[si % sitems.length];
+    const used = new Set(built.map(b => b.i));
+    host().innerHTML = '<div class="mute" style="font-size:14px">Cümle ' + (si + 1) + ' / ' + sitems.length + '</div><p class="serif" style="margin:14px 0 6px;font-size:clamp(22px,3vw,28px);font-weight:300;line-height:1.35">' + esc(it.tr) + '</p><p class="mute" style="margin:0 0 24px;font-size:14px">İpucu: ' + esc(it.hint) + '</p>' +
+      '<div style="min-height:76px;padding:14px;border-radius:18px;border:1px dashed ' + (sres === true ? 'var(--ok)' : sres === false ? 'var(--bad)' : 'var(--line2)') + ';display:flex;flex-wrap:wrap;gap:8px;align-items:center' + (sres === false ? ';animation:shake .4s' : '') + '">' + (built.length ? built.map((b, k) => '<button class="chip" data-a="sback" data-k="' + k + '" style="background:var(--card2);font-size:16px;min-height:44px;color:var(--ink);animation:pop .35s var(--ease) both">' + esc(b.w) + '</button>').join('') : '<span class="mute" style="font-size:14px;padding-left:6px">Kelimelere sırayla dokunun…</span>') + '</div>' +
+      '<div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:8px">' + tiles.map(t => '<button class="chip" data-a="spick" data-i="' + t.i + '" style="font-size:16px;min-height:44px;' + (used.has(t.i) ? 'opacity:.2;pointer-events:none' : '') + '">' + esc(t.w) + '</button>').join('') + '</div>' +
+      (sres !== null ? '<div class="explain"><strong style="color:' + (sres ? 'var(--ok)' : 'var(--bad)') + '">' + (sres ? 'Mükemmel! ' : 'Doğru dizilim: ') + '</strong><span class="serif" style="font-size:18px">' + esc(it.solution) + '</span> ' + sayBtn(it.solution, 'sm') + '</div>' : '') +
+      '<div style="margin-top:22px;display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end"><button class="btn sm" data-a="sclear">Temizle</button>' + (sres === null ? '<button class="btn pri sm" data-a="scheck"' + (built.length === tiles.length ? '' : ' disabled') + '>Kontrol et</button>' : '<button class="btn pri sm" data-a="snext">Sonraki cümle <span class="ar">→</span></button>') + '</div>';
+  };
+  /* dinleme */
+  let li = 0, lp = null, lscript = false;
+  const drawL = () => {
+    const it = D.listening[li % D.listening.length];
+    host().innerHTML = '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span class="chip">' + esc(it.category) + '</span><span class="mute" style="font-size:14px">' + (li % D.listening.length + 1) + ' / ' + D.listening.length + '</span></div>' +
+      '<div style="margin:28px 0;display:flex;align-items:center;gap:20px"><button class="icon" data-say="' + esc(it.spokenText) + '" aria-label="Kaydı dinle" style="width:76px;height:76px">' + SPK + '</button><div><div class="serif" style="font-size:24px;font-weight:300">Kaydı dinleyin</div><div class="mute" style="font-size:14px">İstediğiniz kadar tekrar dinleyebilirsiniz.</div></div></div>' +
+      '<p style="font-size:19px;margin:0 0 18px">' + esc(it.question) + '</p><div style="display:flex;flex-direction:column;gap:10px">' + it.options.map((o, i) => quizOpt(o, i, lp !== null ? (i === it.correctIndex ? 'ok' : i === lp ? 'bad' : '') : '', lp !== null)).join('') + '</div>' +
+      (lp !== null ? '<div class="explain"><strong style="color:' + (lp === it.correctIndex ? 'var(--ok)' : 'var(--bad)') + '">' + (lp === it.correctIndex ? 'Doğru! ' : 'Tam olarak değil. ') + '</strong>' + esc(it.explanation) + '<div class="serif it" style="margin-top:12px;font-size:17px;color:var(--ink)">„' + esc(it.spokenText) + '“</div></div><div style="margin-top:18px;text-align:right"><button class="btn pri sm" data-a="lnext">Sonraki kayıt <span class="ar">→</span></button></div>' : '');
+  };
+  const draw = () => { const h = host(); h.style.animation = 'none'; void h.offsetWidth; h.style.animation = 'fade .6s var(--ease) both'; (tab === 'test' ? drawTest : tab === 'cumle' ? drawS : drawL)(); };
+  H.ptab = d => { tab = d.v; $$('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === tab)); draw(); };
+  H.pick = d => {
+    if (tab === 'test') { if (picks[qi] !== undefined) return; picks[qi] = +d.i; if (+d.i === set[qi].correctIndex) addXP(3); drawTest(); }
+    else if (tab === 'dinle') { if (lp !== null) return; lp = +d.i; if (lp === D.listening[li % D.listening.length].correctIndex) addXP(4); drawL(); }
+  };
+  H.tnext = () => { qi++; drawTest(); };
+  H.tnew = () => { newSet(); draw(); };
+  H.spick = d => { if (sres !== null) return; const t = tiles.find(x => x.i === +d.i); built.push(t); drawS(); };
+  H.sback = d => { if (sres !== null) return; built.splice(+d.k, 1); drawS(); };
+  H.sclear = () => { built = []; sres = null; drawS(); };
+  H.scheck = () => { const it = sitems[si % sitems.length]; sres = norm(built.map(b => b.w).join(' ')) === norm(it.solution); if (sres) addXP(5); drawS(); };
+  H.snext = () => { si++; initS(); drawS(); };
+  H.lnext = () => { li++; lp = null; drawL(); };
+  draw();
+};
+TITLES.practice = 'Alıştırma — DeutschAkademie';
+
+/* ---------- konuşma & yaşam ---------- */
+PAGES.diyalog = function life() {
+  const lv = S.level, D = DA.levels[lv];
+  let tab = 'diyalog', di = 0, showTr = true, pq = '', pcat = 'Tümü';
+  render(head(lv + ' · konuşma ve günlük yaşam', 'Gerçek hayatta <span class="it gold">Almanca</span>', 'Kafede, iş görüşmesinde, Bürgeramt’ta: her diyaloğu satır satır dinleyin, günlük kalıpları ve mektup şablonlarını öğrenin.') +
+    '<section class="wrap" style="padding-block:36px 110px"><div class="u" style="animation-delay:.2s">' + tabs([['diyalog', 'Diyaloglar'], ['kalip', 'Günlük kalıplar'], ['yazma', 'Mektup şablonları'], ['rehber', 'Yaşam rehberi']], tab, 'ltab') + '</div><div id="lHost" style="margin-top:32px"></div></section>');
+  const host = () => $('#lHost');
+  const drawD = () => {
+    const s = D.dialogues[di];
+    host().innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start"><div style="flex:1 1 260px;max-width:340px;display:flex;flex-direction:column;gap:6px">' + D.dialogues.map((x, i) => '<button data-a="dsel" data-i="' + i + '" style="text-align:left;padding:14px 16px;border-radius:14px;border:1px solid ' + (i === di ? 'rgba(240,198,116,.4)' : 'transparent') + ';background:' + (i === di ? 'rgba(240,198,116,.08)' : 'transparent') + ';cursor:pointer;font-size:15px;color:' + (i === di ? 'var(--ink)' : 'var(--mute)') + ';transition:all .35s">' + esc(x.title) + '</button>').join('') + '</div>' +
+      '<div class="card" style="flex:999 1 520px;background:var(--bg2);animation:fade .6s var(--ease) both"><h2 class="h3">' + esc(s.title.replace(/^\d+\.\s*/, '')) + '</h2><p class="mute" style="margin:8px 0 4px">' + esc(s.context) + '</p><div class="chip" style="margin-top:8px;white-space:normal">' + esc(s.levelNote) + '</div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:26px 0 16px;flex-wrap:wrap"><button class="btn sm" data-a="dall">▶ Tümünü dinle</button><label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);cursor:pointer"><input type="checkbox" id="trT" ' + (showTr ? 'checked' : '') + ' style="width:18px;height:18px;accent-color:#F0C674"> Türkçesini göster</label></div>' +
+      '<div style="display:flex;flex-direction:column;gap:10px">' + s.lines.map((l, i) => { const me = i % 2 === 1; return '<div style="align-self:' + (me ? 'flex-end' : 'flex-start') + ';max-width:86%;display:flex;gap:10px;align-items:flex-end;flex-direction:' + (me ? 'row-reverse' : 'row') + ';animation:fade .5s ' + (i * 0.06) + 's var(--ease) both">' + sayBtn(l.de, 'sm') + '<div style="padding:14px 18px;border-radius:' + (me ? '18px 18px 6px 18px' : '18px 18px 18px 6px') + ';background:' + (me ? 'rgba(240,198,116,.12);border:1px solid rgba(240,198,116,.28)' : 'var(--card2)') + '"><div style="font-size:12px;color:var(--mute);margin-bottom:4px">' + esc(l.speaker) + '</div><div class="serif" style="font-size:18px;line-height:1.45">' + esc(l.de) + '</div>' + (showTr ? '<div style="margin-top:4px;font-size:14px;color:var(--mute)">' + esc(l.tr) + '</div>' : '') + '</div></div>'; }).join('') + '</div>' +
+      '<div style="margin-top:30px;padding-top:22px;border-top:1px solid var(--line)"><div class="eyebrow">Anahtar kalıplar</div><div class="grid g2" style="margin-top:14px;gap:10px">' + s.keyPhrases.map(k => '<div style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid var(--line)">' + sayBtn(k.de, 'sm') + '<div><div class="serif" style="font-size:17px">' + esc(k.de) + '</div><div class="mute" style="font-size:13px">' + esc(k.tr) + '</div></div></div>').join('') + '</div></div></div></div>';
+    $('#trT').onchange = e => { showTr = e.target.checked; drawD(); };
+  };
+  const cats = ['Tümü', ...new Set(D.phrases.map(p => p.category))];
+  const drawPBody = () => {
+    const f = D.phrases.filter(p => (pcat === 'Tümü' || p.category === pcat) && (!pq || (p.de + ' ' + p.tr).toLocaleLowerCase('tr').includes(pq)));
+    $('#pBody').innerHTML = f.length ? f.map((p, i) => '<div class="card" style="padding:22px 24px;display:flex;gap:16px;align-items:flex-start;animation:fade .5s ' + Math.min(i, 12) * 0.03 + 's var(--ease) both">' + sayBtn(p.de) + '<div><div class="serif" style="font-size:19px;line-height:1.4">' + esc(p.de) + '</div><div style="margin-top:4px">' + esc(p.tr) + '</div><div class="gl it" style="margin-top:6px;font-size:14px">[' + esc(p.pronunciation) + ']</div>' + (p.note ? '<div class="mute" style="margin-top:8px;font-size:13px">' + esc(p.note) + '</div>' : '') + '</div></div>').join('') : '<p class="mute">Aramanızla eşleşen kalıp yok.</p>';
+  };
+  const drawP = () => {
+    host().innerHTML = '<label style="display:block;max-width:520px"><span class="mute" style="font-size:13px;display:block;margin-bottom:6px">Kalıp ara</span><input class="field" id="pq" type="search" placeholder="örn. Termin, randevu" value="' + esc(pq) + '"></label><div class="chips" id="pcats" style="margin:18px 0 24px">' + cats.map(c => '<button class="chip" data-a="pcat" data-v="' + esc(c) + '" aria-pressed="' + (c === pcat) + '">' + esc(c) + '</button>').join('') + '</div><div class="grid g2" id="pBody"></div>';
+    $('#pq').addEventListener('input', e => { pq = e.target.value.trim().toLocaleLowerCase('tr'); drawPBody(); });
+    drawPBody();
+  };
+  const drawW = () => {
+    host().innerHTML = '<div class="grid g2">' + D.writing.map((w, i) => '<div class="card ' + (i % 2 ? '' : 'goldc') + '" style="animation:fade .6s ' + i * 0.08 + 's var(--ease) both"><div class="chip">' + esc(w.type) + '</div><h3 class="h3" style="margin:16px 0 20px;font-size:26px">' + esc(w.title) + '</h3>' +
+      '<div style="padding:22px;border-radius:16px;background:var(--bg);border:1px solid var(--line);font:300 18px/1.7 var(--serif);white-space:pre-line">' + esc(w.salutation) + '\n' + esc(w.opening) + '\n\n' + esc(w.bodyExample) + '\n\n' + esc(w.closing) + '</div>' +
+      '<div style="margin-top:16px;display:flex;gap:10px;align-items:flex-start">' + sayBtn(w.opening + ' ' + w.bodyExample, 'sm') + '<p class="mute" style="margin:0;font-size:14px;line-height:1.6"><strong class="gl" style="font-weight:500">İpucu:</strong> ' + esc(w.tip) + '</p></div></div>').join('') + '</div>';
+  };
+  const drawG = () => {
+    host().innerHTML = '<p class="mute" style="margin:0 0 24px;max-width:700px">Almanya’da ilk aylarda karşınıza çıkacak resmi işlemler için kontrol listeleri, form sözlükleri ve kalıplar. Tüm seviyeler için ortaktır.</p><div class="grid g2">' + DA.LIFE_GUIDES.map((g, i) => '<div class="card" style="animation:fade .6s ' + i * 0.08 + 's var(--ease) both"><h3 class="h3" style="font-size:26px">' + esc(g.title) + '</h3><p class="mute" style="margin:8px 0 20px">' + esc(g.subtitle) + '</p>' +
+      '<ol style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px">' + g.checklist.map((c, k) => '<li style="display:flex;gap:12px;font-size:15px;line-height:1.55"><span class="serif it gl" style="font-size:18px;flex:none;width:20px">' + (k + 1) + '</span>' + esc(c) + '</li>').join('') + '</ol>' +
+      ((g.formGlossary || []).length ? '<div style="margin-top:22px"><div class="eyebrow">Form sözlüğü</div><div style="margin-top:10px;display:flex;flex-direction:column">' + g.formGlossary.map(f => '<div style="display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px"><span class="serif" style="font-size:16px">' + esc(f.de) + '</span><span class="mute" style="text-align:right">' + esc(f.tr) + '</span></div>').join('') + '</div></div>' : '') +
+      ((g.keyPhrases || []).length ? '<div style="margin-top:22px;display:flex;flex-direction:column;gap:8px">' + g.keyPhrases.map(k => '<div style="display:flex;gap:12px;align-items:center">' + sayBtn(k.de, 'sm') + '<div><div class="serif" style="font-size:16px">' + esc(k.de) + '</div><div class="mute" style="font-size:13px">' + esc(k.tr) + '</div></div></div>').join('') + '</div>' : '') + '</div>').join('') + '</div>';
+  };
+  const draw = () => (tab === 'diyalog' ? drawD : tab === 'kalip' ? drawP : tab === 'yazma' ? drawW : drawG)();
+  H.ltab = d => { tab = d.v; $$('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === tab)); draw(); };
+  H.dsel = d => { di = +d.i; drawD(); };
+  H.dall = () => {
+    const ls = D.dialogues[di].lines; let k = 0;
+    try { speechSynthesis.cancel(); } catch (e) { return; }
+    const next = () => { if (k >= ls.length) return; const u = new SpeechSynthesisUtterance(ls[k++].de); u.lang = 'de-DE'; u.rate = S.rate; if (voice) u.voice = voice; u.onend = next; speechSynthesis.speak(u); };
+    next();
+  };
+  H.pcat = d => { pcat = d.v; $$('#pcats button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === pcat)); drawPBody(); };
+  draw();
+};
+TITLES.life = 'Konuşma & Yaşam — DeutschAkademie';
+
+/* ---------- goethe sınavı ---------- */
+PAGES.sinav = function exam() {
+  const lv = S.level, P = DA.levels[lv].exam;
+  const tasks = P.lesen.map(t => Object.assign({ kind: 'Lesen' }, t)).concat(P.hoeren.map(t => Object.assign({ kind: 'Hören' }, t)));
+  let mode = 'intro', ti = 0, ans = {}, left = P.totalMinutes * 60, timer = null, wtext = '';
+  const tips = DA.GOLDEN_TIPS.filter(g => g.level === lv), rms = DA.REDEMITTEL_VAULT.filter(r => r.level === lv);
+  const best = S.best['exam-' + lv];
+  render(head('Goethe-Zertifikat ' + lv, 'Sınav <span class="it gold">provası</span>', esc(P.title) + '. Okuma ve dinleme bölümleri süreli ve otomatik puanlanır; yazma ve konuşma için görev, örnek kalıplar ve kontrol listesi bulunur.',
+    best !== undefined ? '<div class="card goldc u" style="animation-delay:.2s;min-width:220px"><div class="mute" style="font-size:14px">En iyi sonucunuz</div><div class="serif gold" style="font-size:52px;font-weight:300;line-height:1.1">%' + Math.round(best * 100) + '</div></div>' : '') +
+    '<section class="wrap" style="padding-block:36px 110px"><div id="eHost"></div>' +
+    '<div class="grid g2" style="margin-top:28px"><div class="card rv"><div class="eyebrow">Schreiben · Yazma</div><h3 class="h3" style="margin:12px 0 10px;font-size:26px">' + esc(P.schreibenPrompt.title) + '</h3><p class="mute" style="margin:0 0 16px">' + esc(P.schreibenPrompt.instructionsTr) + '</p><ul style="margin:0 0 18px;padding-left:20px;display:flex;flex-direction:column;gap:6px">' + P.schreibenPrompt.bulletsDe.map(b => '<li class="serif" style="font-size:17px">' + esc(b) + '</li>').join('') + '</ul>' +
+    '<label><span class="mute" style="font-size:13px;display:block;margin-bottom:6px">Metninizi yazın (en az ' + P.schreibenPrompt.minWords + ' kelime)</span><textarea class="field" id="wta" lang="de" placeholder="Liebe… / Sehr geehrte…"></textarea></label><div style="margin-top:10px;display:flex;justify-content:space-between;font-size:14px"><span id="wcount" class="mute">0 kelime</span><span class="mute">Taslağınız bu tarayıcıda saklanır</span></div></div>' +
+    '<div class="card rv" style="--d:.08s"><div class="eyebrow">Sprechen · Konuşma</div><h3 class="h3" style="margin:12px 0 10px;font-size:26px">' + esc(P.sprechenPrompt.title) + '</h3><p class="mute" style="margin:0 0 16px">' + esc(P.sprechenPrompt.instructionsTr.replace(/Mikrofona basarak /, '')) + '</p><div style="display:flex;gap:12px;align-items:flex-start;padding:18px;border-radius:16px;border:1px solid var(--line)">' + sayBtn(P.sprechenPrompt.taskDe, 'sm') + '<div class="serif it" style="font-size:18px;line-height:1.5">„' + esc(P.sprechenPrompt.taskDe) + '“</div></div><p class="mute" style="margin:16px 0 0;font-size:14px">Görevi yüksek sesle, 1–2 dakika içinde cevaplayın. Aşağıdaki kalıplardan en az üçünü kullanmaya çalışın.</p></div></div>' +
+    (rms.length ? '<div class="rv" style="margin-top:64px"><h2 class="h3">Puan getiren <span class="it gl">kalıplar</span></h2><div class="grid g2" style="margin-top:20px">' + rms.map(r => '<div class="card"><div class="chip">' + esc(r.section) + '</div><h3 style="margin:14px 0 8px;font:500 19px var(--sans);letter-spacing:0">' + esc(r.title) + '</h3><p class="mute" style="margin:0 0 16px;font-size:14px">' + esc(r.tacticTr) + '</p>' + r.phrases.map(p => '<div style="display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)">' + sayBtn(p.de, 'sm') + '<div style="flex:1"><div class="serif" style="font-size:16px">' + esc(p.de) + '</div><div class="mute" style="font-size:13px">' + esc(p.tr) + (p.when ? ' · ' + esc(p.when) : '') + '</div></div></div>').join('') + '</div>').join('') + '</div></div>' : '') +
+    (tips.length ? '<div class="rv" style="margin-top:64px"><h2 class="h3">Altın <span class="it gl">ipuçları</span></h2><div class="grid g2" style="margin-top:20px">' + tips.map(t => '<div class="card goldc"><div class="chip">' + esc(t.category) + '</div><h3 style="margin:14px 0 8px;font:500 19px var(--sans);letter-spacing:0">' + esc(t.title) + '</h3><p style="margin:0;color:var(--ink2);font-size:15px">' + esc(t.ruleTr) + '</p>' + (t.formula ? '<div class="serif gl" style="margin-top:14px;font-size:18px">' + esc(t.formula) + '</div>' : '') + (t.examples || []).map(x => '<div style="margin-top:10px;font-size:14px"><span class="serif" style="font-size:16px">' + esc(x.de) + '</span><span class="mute"> — ' + esc(x.tr) + '</span></div>').join('') + (t.trapNote ? '<p style="margin:14px 0 0;font-size:14px;color:var(--die)">' + esc(t.trapNote) + '</p>' : '') + '</div>').join('') + '</div></div>' : '') +
+    '</section>');
+  try { wtext = localStorage.getItem('deutschakademie:w:' + lv) || ''; } catch (e) {}
+  const wta = $('#wta'); wta.value = wtext;
+  const wc = () => { const n = (wta.value.trim().match(/\S+/g) || []).length; $('#wcount').textContent = n + ' kelime' + (n >= P.schreibenPrompt.minWords ? ' ✓' : ''); $('#wcount').style.color = n >= P.schreibenPrompt.minWords ? 'var(--ok)' : ''; };
+  wta.addEventListener('input', () => { try { localStorage.setItem('deutschakademie:w:' + lv, wta.value); } catch (e) {} wc(); }); wc();
+  const host = () => $('#eHost');
+  const fmt = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  const tick = () => { if (!$('#eHost')) { clearInterval(timer); return; } left--; const t = $('#etime'); if (t) t.textContent = fmt(Math.max(0, left)); if (left <= 0) { finish(); } };
+  const finish = () => { clearInterval(timer); timer = null; mode = 'result'; const sc = tasks.filter(t => ans[t.id] === t.correctIndex).length / tasks.length; if (best === undefined || sc > (S.best['exam-' + lv] || 0)) { S.best['exam-' + lv] = sc; save(); } addXP(Math.round(sc * 40), 'Sınav bitti'); draw(); };
+  const draw = () => {
+    const h = host(); h.style.animation = 'none'; void h.offsetWidth; h.style.animation = 'fade .6s var(--ease) both';
+    if (mode === 'intro') {
+      h.innerHTML = '<div class="card goldc" style="display:flex;flex-wrap:wrap;gap:32px;align-items:center;justify-content:space-between"><div><div class="serif" style="font-size:clamp(40px,5vw,56px);font-weight:300;line-height:1">' + P.totalMinutes + ' <span class="it mute" style="font-size:.5em">dakika</span></div><p class="mute" style="margin:10px 0 0">' + P.lesen.length + ' okuma ve ' + P.hoeren.length + ' dinleme görevi · geçme sınırı %60</p></div><button class="btn pri" data-a="estart" style="min-height:58px;padding-inline:32px">Sınavı başlat <span class="ar">→</span></button></div>';
+    } else if (mode === 'run') {
+      const t = tasks[ti], a = ans[t.id];
+      h.innerHTML = '<div class="card" style="background:var(--bg2)"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px"><div style="display:flex;gap:10px;align-items:center"><span class="chip" style="border-color:rgba(240,198,116,.5);color:var(--gold)">' + t.kind + '</span><span class="mute" style="font-size:14px">Görev ' + (ti + 1) + ' / ' + tasks.length + '</span></div><div class="serif" style="font-size:28px;font-weight:300" aria-label="Kalan süre"><span id="etime">' + fmt(left) + '</span></div></div>' +
+        '<div class="dots" style="margin-top:14px">' + tasks.map((x, i) => '<i class="' + (i === ti ? 'on' : ans[x.id] !== undefined ? 'ok' : '') + '"></i>').join('') + '</div>' +
+        (t.kind === 'Lesen' ? '<div style="margin-top:26px;padding:24px;border-radius:18px;background:var(--bg);border:1px solid var(--line)"><div class="eyebrow">' + esc(t.passageTitle) + '</div><p class="serif" style="margin:12px 0 0;font-size:19px;font-weight:300;line-height:1.65">' + esc(t.passage) + '</p></div>'
+          : '<div style="margin-top:26px;display:flex;align-items:center;gap:18px;padding:22px;border-radius:18px;background:var(--bg);border:1px solid var(--line)"><button class="icon" data-say="' + esc(t.audioScript) + '" aria-label="Kaydı dinle" style="width:68px;height:68px">' + SPK + '</button><div><div class="serif" style="font-size:22px">' + esc(t.title) + '</div><div class="mute" style="font-size:14px">Kaydı dinleyin. Metin sınavdan sonra gösterilir.</div></div></div>') +
+        '<p style="margin:24px 0 16px;font-size:19px">' + esc(t.question) + '</p><div style="display:flex;flex-direction:column;gap:10px">' + t.options.map((o, i) => '<button class="opt" data-a="eans" data-i="' + i + '" style="' + (a === i ? 'border-color:var(--gold);background:rgba(240,198,116,.08)' : '') + '"><b style="' + (a === i ? 'background:var(--gold);color:var(--goldink)' : '') + '">' + 'ABCD'[i] + '</b><span>' + esc(o) + '</span></button>').join('') + '</div>' +
+        '<div style="margin-top:22px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><button class="btn sm" data-a="eprev"' + (ti ? '' : ' disabled') + '>← Önceki</button>' + (ti + 1 < tasks.length ? '<button class="btn pri sm" data-a="enext">Sonraki →</button>' : '<button class="btn pri sm" data-a="efinish">Sınavı bitir</button>') + '</div></div>';
+    } else {
+      const ok = tasks.filter(t => ans[t.id] === t.correctIndex).length, pc = Math.round(ok / tasks.length * 100), pass = pc >= 60;
+      h.innerHTML = '<div class="card ' + (pass ? 'goldc' : '') + '" style="text-align:center;padding-block:48px"><div class="serif" style="font-size:clamp(64px,10vw,110px);font-weight:300;line-height:1;animation:pop .8s var(--ease) both"><span class="gold">%' + pc + '</span></div><div class="h3" style="margin-top:14px">' + (pass ? 'Geçtiniz! <span class="it gl">Glückwunsch.</span>' : 'Biraz daha çalışma gerekiyor.') + '</div><p class="mute" style="margin:10px 0 26px">' + ok + ' / ' + tasks.length + ' doğru · geçme sınırı %60</p><button class="btn" data-a="estart">Yeniden çöz</button></div>' +
+        '<div style="margin-top:24px;display:flex;flex-direction:column;gap:14px">' + tasks.map((t, i) => { const good = ans[t.id] === t.correctIndex; return '<div class="card" style="padding:22px 26px;border-color:' + (good ? 'rgba(127,216,166,.35)' : 'rgba(255,138,128,.35)') + ';animation:fade .5s ' + i * 0.05 + 's var(--ease) both"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="chip">' + t.kind + '</span><strong style="color:' + (good ? 'var(--ok)' : 'var(--bad)') + '">' + (good ? 'Doğru' : 'Yanlış') + '</strong></div><p style="margin:12px 0 6px">' + esc(t.question) + '</p><p style="margin:0;font-size:15px"><span class="mute">Doğru cevap:</span> ' + esc(t.options[t.correctIndex]) + '</p><p class="mute" style="margin:8px 0 0;font-size:14px">' + esc(t.explanation || '') + '</p>' + (t.audioScript ? '<p class="serif it" style="margin:10px 0 0;font-size:16px">„' + esc(t.audioScript) + '“</p>' : '') + '</div>'; }).join('') + '</div>';
+    }
+  };
+  H.estart = () => { mode = 'run'; ti = 0; ans = {}; left = P.totalMinutes * 60; clearInterval(timer); timer = setInterval(tick, 1000); draw(); host().scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  H.eans = d => { ans[tasks[ti].id] = +d.i; draw(); };
+  H.enext = () => { ti++; draw(); };
+  H.eprev = () => { ti--; draw(); };
+  H.efinish = finish;
+  const stop = () => { clearInterval(timer); removeEventListener('hashchange', stop); };
+  addEventListener('hashchange', stop);
+  draw();
+};
+TITLES.exam = 'Goethe Sınavı — DeutschAkademie';
+
+/* ---------- seviye tespiti ---------- */
+PAGES['seviye-tespiti'] = function placement() {
+  const Q = DA.PLACEMENT_QUESTIONS; let i = 0; const picks = [];
+  render(head('5 dakika · ' + Q.length + ' soru', 'Seviye <span class="it gold">tespiti</span>', 'Kısa bir testle nereden başlamanız gerektiğini bulalım. Bilmediğiniz soruda tahmin yapmayın, “Bilmiyorum” seçeneğini kullanın.') +
+    '<section class="wrap" style="padding-block:36px 110px"><div id="plHost" class="card" style="max-width:820px;background:var(--bg2)"></div></section>');
+  const draw = () => {
+    const h = $('#plHost'); h.style.animation = 'none'; void h.offsetWidth; h.style.animation = 'fade .6s var(--ease) both';
+    if (i >= Q.length) {
+      const sc = t => Q.filter((q, k) => q.tier === t && picks[k] === q.correctIndex).length;
+      const rec = sc('A1') < 3 ? 'A1' : sc('A2') < 3 ? 'A2' : 'B1';
+      h.innerHTML = '<div style="text-align:center;padding:20px 0"><div class="mute">Önerilen başlangıç seviyeniz</div><div class="serif" style="font-size:clamp(110px,18vw,180px);font-weight:300;line-height:.9;margin-top:14px;animation:pop .9s var(--ease) both"><span class="gold">' + rec + '</span></div><div style="margin:24px auto 0;display:flex;justify-content:center;gap:28px;flex-wrap:wrap">' + LEVELS.map(t => '<div><div class="serif" style="font-size:28px">' + sc(t) + ' / ' + Q.filter(q => q.tier === t).length + '</div><div class="mute" style="font-size:13px">' + t + ' soruları</div></div>').join('') + '</div><button class="btn pri" data-a="plgo" data-v="' + rec + '" style="margin-top:36px">' + rec + ' müfredatıyla başla <span class="ar">→</span></button></div>';
+      return;
+    }
+    const q = Q[i];
+    h.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><span class="mute" style="font-size:14px">Soru ' + (i + 1) + ' / ' + Q.length + '</span><div class="dots">' + Q.map((x, k) => '<i class="' + (k < i ? 'ok' : k === i ? 'on' : '') + '"></i>').join('') + '</div></div><p class="serif" style="margin:26px 0 22px;font-size:clamp(24px,3vw,30px);font-weight:300">' + esc(q.prompt) + '</p><div style="display:flex;flex-direction:column;gap:10px">' + q.options.map((o, k) => quizOpt(o, k)).join('') + '<button class="opt" data-a="pick" data-i="-1" style="color:var(--mute)"><b>?</b><span>Bilmiyorum</span></button></div>';
+  };
+  H.pick = d => { picks[i] = +d.i; i++; draw(); };
+  H.plgo = d => { S.level = d.v; save(); hud(); go('mufredat'); };
+  draw();
+};
+TITLES.placement = 'Seviye tespiti — DeutschAkademie';
+
+/* ---------- başlat ---------- */
+hud();
+addEventListener('resize', hud);
+addEventListener('hashchange', route);
+route();
+}
