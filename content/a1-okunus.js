@@ -1,0 +1,25 @@
+/* Deutschtraum — A1 örnek cümlelerinin Türkçe harflerle okunuşları. Sıra, ünitedeki örneklerle aynıdır. */
+(function () {
+  const O = {
+    'a1-01': ['ih hayse ayşe', 'ih kome aus der türkay', 'ih voone in köln', 'hoyte lerne ih doyç', 'vas kostet das', 'voo ist dii toalette', 'ih möhte aynen kafe, bitte', 'entşuldigung, ih ferşteee das niht'],
+    'a1-02': ['das ist mayn haus', 'dii ştraase ist lang', 'ih şprehe ayn bishen doyç', 'der keeze ist zeer guut', 'viir faaren mit deem tsuuk', 'mayn faater hayst yusuf', 'dii tüür ist ofen', 'vii şraypt man das'],
+    'a1-03': ['guuten taak, ih hayse mehmet kaya', 'froyt mih', 'vii geet es iinen', 'danke, guut. unt diir', 'ih kome aus izmir unt voone yetst in hamburk', 'ih bin aht-unt-tsvantsih yaare alt', 'ih bin krankenpfleegerin fon beruuf', 'bis morgen! şöönen aabent noh'],
+    'a1-04': ['ih haabe dii telefoonumer nul ayns ziiben tsvay', 'das kostet fünf-unt-tsvantsih oyro', 'vii şpeet ist es? — es ist halp aht', 'der kurs beginnt um noyn uur', 'am zamstaak arbayte ih niht', 'im deetsember fliige ih in dii türkay', 'es ist firtel naah tseen', 'mayn geburtstaak ist am tsvölften merts'],
+    'a1-05': ['ih bin müüde', 'du bist zeer net', 'zii ist eertstin', 'viir zint froynde', 'hapt iir hoyte tsayt', 'er hat tsvay kinder', 'ih haabe durst', 'zint zii her demir'],
+    'a1-06': ['ih lerne yeeden taak doyç', 'vas mahst du am vohenende', 'er arbaytet in aynem restoran', 'voo voont iir', 'van beginnt der film', 'şpiilst du fuusbal', 'viir kohen hoyte tsuzamen', 'vaarum lernen zii doyç? — ih möhte in doyçland arbayten'],
+    'a1-07': ['şprihst du english', 'er feert yeeden morgen mit deem faarat', 'zii liist gern romaane', 'vas ist du tsum früüştük', 'das beebi şleeft şoon', 'ziist du das şilt', 'ih neeme deen bus, unt du nimst dii uu-baan', 'vayst du, voo der baanhoof ist'],
+    'a1-08': ['der tiş ist noy', 'dii voonung ist zeer hel', 'das meethen hayst elif', 'ih haabe ayne fraage', 'da ist ayn zuupermarkt', 'dii kinder şpiilen im garten', 'dii büüher zint auf deem tiş', 'viir brauhen tsvay ştüüle'],
+    'a1-09': ['ih haabe kayne tsayt', 'das ist kayn probleem', 'viir haaben kayne kinder', 'er trinkt kaynen alkohool', 'ih ferşteee das niht', 'das esen ist niht şarf', 'hoyte arbayte ih niht', 'das ist niht mayn hendi'],
+    'a1-10': ['das ist mayn bruuder can', 'vii ist dayne telefoonumer', 'ali unt zayne frau voonen in breemen', 'zeynep bezuuht iire eltern', 'unzere voonung hat dray tsimer', 'voo ist oyer auto', 'vii ist iir naame, bitte', 'ih zuuhe maynen şlüsel'],
+    'a1-11': ['ih brauhe aynen ştift', 'ziist du deen bus', 'viir bezuuhen hoyte unzeren oopa', 'es gipt hiir kaynen zuupermarkt', 'das geşenk ist füür dih', 'er geet oone zaynen hunt şpatsiiren', 'ih bin geegen deen plaan', 'kaufst du dii tomaaten unt das broot'],
+    'a1-12': ['ih şteee yeeden taak um halp ziiben auf', 'van fengt der kurs an', 'ih ruufe dih hoyte aabent an', 'komst du mit ins kiino', 'der tsuuk feert um noyn uur fünftseen ap', 'viir zeeen am aabent fern', 'mah bitte das fenster tsuu', 'zii kauft imer im bioolaaden ayn'],
+    'a1-13': ['kanst du miir bitte helfen', 'ih mus hoyte lange arbayten', 'hiir darf man niht parken', 'viir volen im zomer naah şpaanyen faaren', 'ih möhte aynen termiin mahen', 'du zolst meer vasser trinken', 'zii kan zeer guut kohen', 'du must niht komen, ven du kayne tsayt hast'],
+    'a1-14': ['ih faare mit deem bus tsur arbayt', 'er komt aus der şvayts', 'ih voone zayt tsvay yaaren in frankfurt', 'viir esen hoyte bay mayner ooma', 'ih geee morgen tsum tsaanartst', 'das ist ayn geşenk fon maynem şef', 'am vohenende şpiile ih mit deen kindern', 'im vinter ist es hiir zeer kalt'],
+    'a1-15': ['dii katse liikt unter deem bet', 'ih ştele dii flaşe in deen küülşrank', 'das bilt hengt an der vant', 'viir geeen hoyte ins kiino', 'er zitst im kafee neeben deem fenster', 'im zomer fliigen viir in dii türkay', 'ih faare naah münhen', 'ih bin hoyte aabent tsu hauze'],
+    'a1-16': ['ih haabe gestern tsvay ştunden doyç gelernt', 'vas hast du am vohenende gemaht', 'viir zint mit deem tsuuk naah köln gefaaren', 'zii hat mih gestern angeruufen', 'ih haabe das niht ferştanden', 'er ist um mitternaht naah hauze gekomen', 'höör maal tsuu', 'neemen zii bitte plats'],
+    'a1-17': ['voo varst du gestern', 'ih var baym artst', 'viir hatten im uurlaup şöönes vetter', 'ih konte gestern niht şlaafen', 'er geet manhmaal ins fitnes-ştuudyo', 'ih ese nii flayş', 'hast du kayne geşvister? — doh, aynen bruuder', 'das ist doh kayn probleem'],
+    'a1-18': ['berliin ist gröser als münhen', 'mayn bruuder ist tsvay yaare elter als ih', 'im zomer zint dii taage lenger', 'ih faare liiber mit deem faarat', 'velhes klayt gefelt diir am besten', 'der tee ist zoo hays vii der kafe', 'gehöört das hendi diir', 'fiilen dank, zii haaben miir zeer geholfen']
+  };
+  const U = window.DXU || {};
+  Object.keys(O).forEach(k => { if (U[k] && U[k].e) U[k].e.forEach((e, i) => { if (!e[2] && O[k][i]) e[2] = O[k][i]; }); });
+})();
