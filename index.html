@@ -59,10 +59,10 @@ nav.main a:hover{color:var(--ink)}nav.main a:hover::after,nav.main a.on::after{t
 @media(max-width:1380px){nav.main{display:none}.burger{display:flex}.top .wrap{justify-content:space-between}.hud .xp{display:none}}
 @media(max-width:520px){.hud .streak{display:none}.logo span{font-size:18px}.top .wrap{gap:10px}.hud{gap:8px}.lvl button{width:44px}}
 @media(max-width:400px){.logo span{display:none}}
-#sheet{position:fixed;inset:0;z-index:70;background:rgba(7,9,15,.97);backdrop-filter:blur(10px);display:flex;flex-direction:column;padding:24px clamp(18px,6vw,48px);opacity:0;pointer-events:none;transition:opacity .45s var(--ease)}
+#sheet{position:fixed;inset:0;z-index:70;background:rgba(7,9,15,.97);backdrop-filter:blur(10px);display:flex;flex-direction:column;padding:24px clamp(18px,6vw,48px) calc(32px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;opacity:0;pointer-events:none;transition:opacity .45s var(--ease)}
 #sheet.open{opacity:1;pointer-events:auto}
-#sheet .close{align-self:flex-end}
-#sheet nav{display:flex;flex-direction:column;margin-top:24px}
+#sheet .close{align-self:flex-end;flex:none;position:sticky;top:0;z-index:1;background:rgba(7,9,15,.9)}
+#sheet nav{display:flex;flex-direction:column;margin-top:24px;flex:none}@media(max-height:700px){#sheet nav a{font-size:clamp(26px,6.5vw,34px)}}
 #sheet nav a{font:300 clamp(30px,8vw,44px)/1.25 var(--serif);padding:6px 0;transform:translateY(20px);opacity:0;transition:transform .6s var(--ease),opacity .6s,color .3s}
 #sheet.open nav a{transform:none;opacity:1}#sheet nav a:hover{color:var(--gold)}
 /* buttons */
