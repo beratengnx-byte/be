@@ -638,6 +638,7 @@ PAGES['seviye-tespiti'] = function placement() {
 TITLES.placement = 'Seviye tespiti — DeutschAkademie';
 
 /* ---------- başlat ---------- */
+try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())); if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k))); } catch (e) {}
 hud();
 addEventListener('resize', hud);
 addEventListener('hashchange', route);
