@@ -77,9 +77,20 @@ const artCls = a => (a === 'der' || a === 'die' || a === 'das') ? a : '';
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const stageName = s => s.replace(/^\d+\.\s*/, '').replace(/\s*\(.*\)$/, '');
 const groupBy = (arr, f) => arr.reduce((m, x) => { const k = f(x); (m[k] = m[k] || []).push(x); return m; }, {});
+const DXU = window.DXU || {}, DXG = window.DXG || { start: null, grammar: [] };
+/* ünite kelimelerini kelime kartı biçimine çevir */
+function unitVocab(lv) {
+  const out = [];
+  unitsOf(lv).forEach(u => {
+    const x = DXU[ukey(lv, u)]; if (!x || !x.v) return;
+    x.v.forEach((w, i) => out.push({ id: 'u-' + ukey(lv, u) + '-' + i, article: w[0], word: w[1], plural: w[2] && w[2] !== '—' ? w[2] : '', tr: w[3], exampleDe: '', exampleTr: '', category: 'Ünite ' + u.num, clue: '' }));
+  });
+  return out;
+}
+const allVocab = lv => DA.levels[lv].vocab.concat(unitVocab(lv));
 const TOTALS = {
   units: LEVELS.reduce((n, l) => n + unitsOf(l).length, 0),
-  vocab: LEVELS.reduce((n, l) => n + DA.levels[l].vocab.length, 0),
+  vocab: LEVELS.reduce((n, l) => n + allVocab(l).length, 0),
   quiz: LEVELS.reduce((n, l) => n + DA.levels[l].quiz.length, 0),
   videos: LEVELS.reduce((n, l) => n + DA.levels[l].videos.length, 0),
   dialogues: LEVELS.reduce((n, l) => n + DA.levels[l].dialogues.length, 0),
@@ -92,9 +103,10 @@ const LV_INFO = {
   B1: { tag: 'Orta', desc: 'İş hayatı, resmi işlemler ve sınav: Almanya’da günlük hayatı kendi dilinizle yönetin.' }
 };
 const NAV = [
-  ['mufredat', 'Müfredat'], ['temeller', 'Temeller'], ['kelimeler', 'Kelimeler'], ['alistirma', 'Alıştırma'],
-  ['diyalog', 'Konuşma'], ['videolar', 'Videolar'], ['sinav', 'Sınav']
+  ['baslangic', 'Başlangıç'], ['mufredat', 'Müfredat'], ['temeller', 'Temeller'], ['kelimeler', 'Kelimeler'], ['alistirma', 'Alıştırma'],
+  ['diyalog', 'Konuşma'], ['dilbilgisi', 'Dilbilgisi'], ['videolar', 'Videolar'], ['sinav', 'Sınav']
 ];
+
 function head(eyebrow, title, lead, right = '') {
   return '<section class="wrap" style="padding-top:clamp(48px,7vw,96px)"><div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-end;justify-content:space-between">' +
     '<div style="max-width:780px"><div class="eyebrow u">' + eyebrow + '</div><h1 class="h2 u" style="margin-top:16px;animation-delay:.08s">' + title + '</h1>' +
@@ -208,7 +220,7 @@ PAGES['ana-sayfa'] = function home() {
     '<p class="lead u" style="margin:32px 0 0;animation-delay:.55s">Kural Türkçe, ses Almanca, tekrar düzenli. ' + TOTALS.units + ' ünitelik müfredat sizi alfabeden Goethe B1 sınav salonuna kadar, hiçbir konuyu atlatmadan götürür.</p>' +
     '<div class="u" style="margin-top:40px;display:flex;flex-wrap:wrap;gap:12px;animation-delay:.7s">' +
     (started ? '<a class="btn pri" href="#unite-' + ukey(lv, nu) + '">Kaldığın yerden devam et · ' + lv + ' ' + nu.num + ' <span class="ar">→</span></a>' : '<a class="btn pri" href="#unite-a1-01">Ünite 01 ile başla <span class="ar">→</span></a>') +
-    '<a class="btn" href="#seviye-tespiti">5 dk seviye tespiti</a></div>' +
+    '<a class="btn" href="#baslangic">Sıfırdan başlangıç rehberi</a><a class="btn" href="#seviye-tespiti" style="border-color:transparent">Seviye tespiti →</a></div>' +
     '<div class="u" style="margin-top:56px;display:flex;flex-wrap:wrap;gap:clamp(24px,4vw,48px);animation-delay:.85s">' +
     [[TOTALS.units, 'ünite'], [TOTALS.vocab, 'kelime kartı'], [TOTALS.practice, 'alıştırma'], [TOTALS.videos, 'video ders']].map(([n, t]) => '<div><div class="serif" style="font-size:42px;font-weight:300;line-height:1">' + n + '</div><div style="margin-top:8px;font-size:13px;color:var(--mute)">' + t + '</div></div>').join('') + '</div></div>' +
     '<div class="u" style="flex:1 1 400px;height:clamp(420px,46vw,520px);position:relative;animation-delay:.45s">' +
@@ -228,7 +240,7 @@ PAGES['ana-sayfa'] = function home() {
     '<div class="grid g4" style="margin-top:64px">' + [['Kuralı Türkçe oku', 'Her konu, Türk öğrencinin tam takıldığı noktalara göre sade Türkçeyle anlatılır.'], ['Almanca dinle', 'Tablodaki her cümleyi dinleyin, durdurun ve yüksek sesle tekrar edin.'], ['Alıştırmayı çöz', 'Ünite sonu sorular anında, açıklamalı geri bildirim verir.'], ['Kartlarla kalıcılaştır', 'Aralıklı tekrar, kelimeyi unutmak üzereyken yeniden karşınıza çıkarır.']].map(([t, d], i) =>
       '<div class="rv" style="--d:' + (i * 0.1) + 's;border-top:1px solid rgba(240,198,116,.5);padding-top:28px"><div class="serif it" style="font-size:48px;font-weight:300;color:#3A4152;line-height:1">' + (i + 1) + '</div><h3 style="margin:14px 0 8px;font:500 20px var(--sans);letter-spacing:0">' + t + '</h3><p style="margin:0;font-size:15px;line-height:1.7;color:#AEB5C2">' + d + '</p></div>').join('') + '</div></div></section>' +
     '<section class="band wrap"><div class="eyebrow rv">Platform</div><h2 class="h2 rv" style="margin:16px 0 56px">Bir dil okulunun her köşesi,<br><span class="it mute">tek bir yerde.</span></h2><div class="grid g3">' +
-    [['kelimeler', 'Kelime kartları', TOTALS.vocab + ' kelime; artikeli, çoğulu ve örnek cümlesiyle. Aralıklı tekrar ve artikel oyunu.'], ['alistirma', 'Alıştırma', 'Çoktan seçmeli test, cümle kurma ve dinleme: her seviyede yüzlerce soru.'], ['diyalog', 'Konuşma & Yaşam', TOTALS.dialogues + ' diyalog, ' + TOTALS.phrases + ' günlük kalıp, mektup şablonları ve Almanya’da yaşam rehberleri.'], ['temeller', 'Temeller', 'Alfabe, ses birleşimleri, sayılar, günler, aylar ve seviyeye göre telaffuz kuralları.'], ['videolar', 'Video dersler', TOTALS.videos + ' video, ünitelerle eşleşmiş ve kategorilere ayrılmış.'], ['sinav', 'Goethe sınav provası', 'Süreli Lesen ve Hören, Schreiben ve Sprechen görevleri, puan getiren kalıplar.']].map(([h, t, d], i) =>
+    [['baslangic', 'Sıfırdan başlangıç', 'Almancaya hiç bilmeden başlayanlar için: ilk kelimeler, 8 haftalık A1 planı ve günlük çalışma rutini.'], ['dilbilgisi', 'Dilbilgisi rehberi', 'Artikel, zamir, fiil çekimi, edat, sıfat çekimi ve zaman tabloları; düzensiz fiil listesi. Hepsi tek sayfada.'], ['kelimeler', 'Kelime kartları', TOTALS.vocab + ' kelime; artikeli, çoğulu ve örnek cümlesiyle. Aralıklı tekrar ve artikel oyunu.'], ['alistirma', 'Alıştırma', 'Çoktan seçmeli test, cümle kurma ve dinleme: her seviyede yüzlerce soru.'], ['diyalog', 'Konuşma & Yaşam', TOTALS.dialogues + ' diyalog, ' + TOTALS.phrases + ' günlük kalıp, mektup şablonları ve Almanya’da yaşam rehberleri.'], ['temeller', 'Temeller', 'Alfabe, ses birleşimleri, sayılar, günler, aylar ve seviyeye göre telaffuz kuralları.'], ['videolar', 'Video dersler', TOTALS.videos + ' video, ünitelerle eşleşmiş ve kategorilere ayrılmış.'], ['sinav', 'Goethe sınav provası', 'Süreli Lesen ve Hören, Schreiben ve Sprechen görevleri, puan getiren kalıplar.']].map(([h, t, d], i) =>
       '<a class="card spot rv" style="--d:' + (i % 3 * 0.08) + 's" href="#' + h + '"><h3 class="h3" style="font-weight:400">' + t + '</h3><p style="margin:12px 0 28px;font-size:15px;line-height:1.7;color:#AEB5C2">' + d + '</p><span class="gl" style="font-size:14px">Aç →</span></a>').join('') + '</div></section>' +
     '<section style="position:relative;border-top:1px solid var(--line);overflow:hidden"><div aria-hidden="true" style="position:absolute;left:50%;top:50%;width:900px;height:500px;transform:translate(-50%,-50%);background:radial-gradient(ellipse,rgba(217,164,65,.18),rgba(217,164,65,0) 65%)"></div>' +
     '<div class="rv wrap" style="position:relative;max-width:1000px;padding-block:clamp(90px,12vw,150px);text-align:center"><div class="serif it mute" style="font-size:22px">Heute fängst du an.</div><h2 class="serif" style="margin-top:16px;font-weight:300;font-size:clamp(52px,8vw,92px);line-height:.98;letter-spacing:-.035em">Bugün <span class="gold it">başlıyorsunuz.</span></h2>' +
@@ -272,7 +284,17 @@ PAGES.unite = function unit(arg) {
   if (S.level !== lv) { S.level = lv; save(); hud(); }
   const u = us[idx], key = ukey(lv, u), prev = us[idx - 1], next = us[idx + 1];
   const vids = DA.levels[lv].videos.filter(v => (u.linkedVideoNos || []).includes(v.no));
-  const Q = { i: 0, picks: [], qs: u.questions };
+  const X = DXU[key] || null;
+  const extraQs = X && X.q ? X.q.map(q => ({ question: q[0], options: q[1], correctIndex: q[2], explanation: q[3] })) : [];
+  const Q = { i: 0, picks: [], qs: u.questions.concat(extraQs) };
+  const lessonHtml = X && X.l ? '<div class="card u" style="animation-delay:.22s;background:var(--bg2)"><div class="eyebrow">Adım adım konu anlatımı</div><ol style="margin:18px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:26px">' +
+    X.l.map((p, i) => '<li style="display:flex;gap:18px"><span class="serif it gl" style="font-size:30px;font-weight:300;line-height:1;width:28px;flex:none">' + (i + 1) + '</span><div><h3 style="font:500 19px/1.35 var(--sans);letter-spacing:0">' + esc(p[0]) + '</h3><p style="margin:8px 0 0;font-size:16.5px;line-height:1.75;color:var(--ink2)">' + esc(p[1]) + '</p></div></li>').join('') + '</ol></div>' : '';
+  const examplesHtml = X && X.e ? '<div class="rv"><h2 class="h3" style="margin:20px 0 16px">Daha fazla <span class="it gl">örnek</span></h2><div class="grid g2" style="gap:12px">' +
+    X.e.map(e => '<div style="display:flex;gap:14px;align-items:center;padding:16px 18px;border-radius:18px;border:1px solid var(--line);background:var(--card)">' + sayBtn(e[0], 'sm') + '<div><div class="serif" style="font-size:18px;line-height:1.4">' + esc(e[0]) + '</div><div class="mute" style="font-size:14px">' + esc(e[1]) + '</div></div></div>').join('') + '</div></div>' : '';
+  const mistakesHtml = X && X.m ? '<div class="rv"><h2 class="h3" style="margin:20px 0 16px">Türklerin sık yaptığı <span class="it gl">hatalar</span></h2><div style="display:flex;flex-direction:column;gap:12px">' +
+    X.m.map(m => '<div class="card" style="padding:20px 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px 24px;align-items:start"><div><div style="font-size:12px;color:var(--bad)">✗ Yanlış</div><div class="serif" style="margin-top:4px;font-size:18px;text-decoration:line-through;text-decoration-color:rgba(255,138,128,.6);color:var(--mute)">' + esc(m[0]) + '</div></div><div><div style="font-size:12px;color:var(--ok)">✓ Doğru</div><div class="serif" style="margin-top:4px;font-size:18px">' + esc(m[1]) + '</div></div><div style="font-size:14.5px;line-height:1.6;color:var(--ink2)">' + esc(m[2]) + '</div></div>').join('') + '</div></div>' : '';
+  const vocabHtml = X && X.v ? '<div class="rv"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:12px;margin:20px 0 16px"><h2 class="h3">Bu ünitenin <span class="it gl">kelimeleri</span></h2><a class="gl" href="#kelimeler" style="font-size:14px">Kelime kartlarında çalış →</a></div><div class="tbl"><table class="stack"><thead><tr><th>Kelime</th><th>Çoğul</th><th>Türkçe</th><th style="width:70px">Dinle</th></tr></thead><tbody>' +
+    X.v.map(w => { const a = artCls(w[0]); return '<tr><td>' + (w[0] ? '<span class="it ' + a + '">' + esc(w[0]) + '</span> ' : '') + esc(w[1]) + '</td><td class="mute" style="font-size:15px">' + esc(w[2] || '') + '</td><td>' + esc(w[3]) + '</td><td class="act">' + sayBtn((w[0] ? w[0] + ' ' : '') + w[1].replace(/\s*\(.*?\)/g, '')) + '</td></tr>'; }).join('') + '</tbody></table></div></div>' : '';
   const quizHtml = () => {
     if (Q.i >= Q.qs.length) {
       const sc = Q.picks.filter((p, i) => p === Q.qs[i].correctIndex).length;
@@ -290,11 +312,12 @@ PAGES.unite = function unit(arg) {
     '<h1 class="h2 u" style="margin-top:20px;max-width:1000px;animation-delay:.08s">' + esc(u.title) + '</h1><p class="lead u" style="margin:20px 0 0;max-width:760px;animation-delay:.16s">' + esc(u.subtitle) + '</p>' +
     (S.done[key] ? '<div class="u" style="margin-top:20px;animation-delay:.2s"><span class="chip" style="border-color:rgba(127,216,166,.5);color:var(--ok)">✓ Bu üniteyi tamamladınız</span></div>' : '') + '</div>' +
     '<section class="wrap" style="padding-block:40px 110px"><div style="max-width:1080px;display:flex;flex-direction:column;gap:24px">' +
-    '<div class="card goldc u" style="animation-delay:.24s"><div class="eyebrow">Kural</div><p style="margin:12px 0 0;font-size:18px;line-height:1.75;color:#E3E6EC">' + esc(u.rule) + '</p></div>' +
+    lessonHtml + '<div class="card goldc u" style="animation-delay:.24s"><div class="eyebrow">Kural · özet</div><p style="margin:12px 0 0;font-size:18px;line-height:1.75;color:#E3E6EC">' + esc(u.rule) + '</p></div>' +
     '<div class="tbl rv"><table class="stack"><thead><tr>' + u.headers.map(h => '<th>' + esc(h) + '</th>').join('') + '<th style="width:70px">Dinle</th></tr></thead><tbody>' +
     u.rows.map(r => '<tr>' + r.cells.map(c => '<td>' + esc(c) + '</td>').join('') + '<td class="act">' + (r.speakText ? sayBtn(r.speakText, 'sm') : '') + '</td></tr>').join('') + '</tbody></table></div>' +
     '<div class="grid g2"><div class="card rv"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px"><div class="eyebrow" style="color:var(--mute)">Örnek cümle</div>' + sayBtn(u.exampleDe) + '</div><p class="serif" style="margin:10px 0 8px;font-weight:300;font-size:25px;line-height:1.4">„' + esc(u.exampleDe) + '“</p><p style="margin:0;color:var(--mute)">' + esc(u.exampleTr) + '</p></div>' +
     '<div class="card rv" style="--d:.08s;background:linear-gradient(160deg,var(--gold),var(--gold2));border:0;color:var(--goldink)"><div style="font-size:13px;opacity:.75">Aklında kalsın</div><p style="margin:12px 0 0;font-size:17px;line-height:1.7">' + esc(u.remember) + '</p></div></div>' +
+    examplesHtml + mistakesHtml + vocabHtml +
     (vids.length ? '<div class="rv"><h2 class="h3" style="margin:20px 0 16px">Bu üniteyle ilgili <span class="it gl">videolar</span></h2><div class="grid g3">' + vids.map(videoCard).join('') + '</div></div>' : '') +
     '<div class="card rv" style="background:var(--bg2);margin-top:20px"><h2 class="h3">Ünite <span class="it gl">alıştırması</span></h2><div id="quizBox" style="margin-top:20px"></div></div>' +
     '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-top:12px">' + (prev ? '<a class="btn" href="#unite-' + ukey(lv, prev) + '">← Ünite ' + prev.num + '</a>' : '<span></span>') +
@@ -365,7 +388,7 @@ TITLES.basics = 'Temeller — Deutschtraum';
 /* ---------- kelimeler ---------- */
 const DAY = 864e5;
 function srsDue(lv) {
-  const now = Date.now(), vs = DA.levels[lv].vocab;
+  const now = Date.now(), vs = allVocab(lv);
   const due = vs.filter(v => S.srs[v.id] && S.srs[v.id].n <= now);
   const fresh = vs.filter(v => !S.srs[v.id]).slice(0, Math.max(0, 10 - due.length));
   return due.concat(fresh);
@@ -382,7 +405,7 @@ function srsRate(id, r) {
   S.srs[id] = c; save();
 }
 PAGES.kelimeler = function vocab() {
-  const lv = S.level, V = DA.levels[lv].vocab;
+  const lv = S.level, V = allVocab(lv);
   let tab = 'kart';
   const learned = V.filter(v => S.srs[v.id] && S.srs[v.id].reps > 0).length;
   render(head(lv + ' · ' + V.length + ' kelime', 'Kelime <span class="it gold">kartları</span>', 'Kartı çevirin, ne kadar iyi bildiğinizi işaretleyin. Aralıklı tekrar, her kelimeyi unutmak üzereyken yeniden karşınıza çıkarır.',
@@ -401,14 +424,14 @@ PAGES.kelimeler = function vocab() {
       '<div style="display:flex;justify-content:space-between;font-size:12px;letter-spacing:.1em;color:var(--mute)"><span class="' + a + '">' + (a ? a.toUpperCase() : 'KELİME') + '</span><span>' + lv + '</span></div>' +
       '<div class="serif" style="margin-top:auto;font-weight:300;font-size:clamp(44px,8vw,64px);line-height:1.02;letter-spacing:-.03em">' + (a ? '<span class="it ' + a + '">' + a + '</span><br>' : '') + esc(v.word) + '</div>' +
       '<div style="margin-top:14px;color:#AEB5C2">' + (v.plural ? 'Çoğul: ' + esc(v.plural) : '&nbsp;') + '</div><div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)">Anlamını düşünün, sonra çevirin ↻</div></div>' +
-      '<div class="face back"><div style="font-size:12px;letter-spacing:.1em;opacity:.7">TÜRKÇESİ</div><div class="serif" style="margin-top:auto;font-size:clamp(40px,7vw,58px);line-height:1.05">' + esc(v.tr) + '</div><div class="serif it" style="margin-top:18px;font-size:19px;line-height:1.4">„' + esc(v.exampleDe) + '“</div><div style="margin-top:6px;font-size:15px;opacity:.8">' + esc(v.exampleTr) + '</div>' + (v.clue ? '<div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(26,18,4,.2);font-size:14px">' + esc(v.clue) + '</div>' : '') + '</div></div></button></div>' +
-      '<div style="flex:0 1 360px;width:100%;display:flex;flex-direction:column;gap:12px"><div style="display:flex;gap:10px;align-items:center">' + sayBtn((a ? a + ' ' : '') + v.word) + '<span class="mute" style="font-size:14px">Kelimeyi dinle</span></div>' + '<div style="display:flex;gap:10px;align-items:center">' + sayBtn(v.exampleDe) + '<span class="mute" style="font-size:14px">Örnek cümleyi dinle</span></div>' +
+      '<div class="face back"><div style="font-size:12px;letter-spacing:.1em;opacity:.7">TÜRKÇESİ</div><div class="serif" style="margin-top:auto;font-size:clamp(40px,7vw,58px);line-height:1.05">' + esc(v.tr) + '</div>' + (v.exampleDe ? '<div class="serif it" style="margin-top:18px;font-size:19px;line-height:1.4">„' + esc(v.exampleDe) + '“</div><div style="margin-top:6px;font-size:15px;opacity:.8">' + esc(v.exampleTr) + '</div>' : '<div style="margin-top:14px;font-size:14px;opacity:.75">' + esc(v.category) + '</div>') + (v.clue ? '<div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(26,18,4,.2);font-size:14px">' + esc(v.clue) + '</div>' : '') + '</div></div></button></div>' +
+      '<div style="flex:0 1 360px;width:100%;display:flex;flex-direction:column;gap:12px"><div style="display:flex;gap:10px;align-items:center">' + sayBtn((a ? a + ' ' : '') + v.word.replace(/\s*\(.*?\)/g, '')) + '<span class="mute" style="font-size:14px">Kelimeyi dinle</span></div>' + (v.exampleDe ? '<div style="display:flex;gap:10px;align-items:center">' + sayBtn(v.exampleDe) + '<span class="mute" style="font-size:14px">Örnek cümleyi dinle</span></div>' : '') +
       (flipped ? '<div class="mute" style="font-size:14px;margin-top:10px">Ne kadar iyi bildiniz?</div><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;animation:fade .5s var(--ease) both">' +
         [['Tekrar', 0, 'var(--bad)'], ['Zor', 1, '#E7B15C'], ['İyi', 2, 'var(--ink)'], ['Kolay', 3, 'var(--ok)']].map(([t, r, c]) => '<button class="btn" data-a="rate" data-r="' + r + '" style="flex-direction:column;gap:2px;min-height:64px;border-radius:18px"><span style="color:' + c + ';font-weight:600">' + t + '</span><span class="mute" style="font-size:12px">' + ivText(v.id, r) + '</span></button>').join('') + '</div>'
         : '<button class="btn pri" data-a="cflip" style="margin-top:10px">Cevabı göster</button>') + '</div></div>';
   };
   /* artikel oyunu */
-  const pool = shuffle(DA.levels[lv].artikel.filter(x => artCls(x.article)));
+  const pool = shuffle(DA.levels[lv].artikel.filter(x => artCls(x.article)).concat(unitVocab(lv).filter(w => artCls(w.article) && !w.word.includes('/')).map(w => ({ article: w.article, word: w.word, tr: w.tr, hint: w.plural ? 'Çoğulu: ' + w.plural : '' }))));
   let gi = 0, gs = 0, gstreak = 0, gans = null;
   const drawGame = () => {
     const w = pool[gi % pool.length];
@@ -422,7 +445,7 @@ PAGES.kelimeler = function vocab() {
   const cats = ['Tümü', ...new Set(V.map(v => v.category))];
   const drawListBody = () => {
     const f = V.filter(v => (cat === 'Tümü' || v.category === cat) && (!q || (v.word + ' ' + v.tr + ' ' + (v.plural || '')).toLocaleLowerCase('tr').includes(q)));
-    $('#lBody').innerHTML = f.length ? f.map(v => '<tr><td><span class="it ' + artCls(v.article) + '">' + (artCls(v.article) ? v.article : '') + '</span> ' + esc(v.word) + '</td><td>' + esc(v.tr) + '</td><td class="mute">' + esc(v.plural || '—') + '</td><td style="font-size:14px;color:var(--ink2)">' + esc(v.exampleDe) + '</td><td class="act">' + sayBtn((artCls(v.article) ? v.article + ' ' : '') + v.word + '. ' + v.exampleDe, 'sm') + '</td></tr>').join('') : '<tr><td colspan="5" class="mute" style="padding:40px;text-align:center;font-family:var(--sans);font-size:15px">Aramanızla eşleşen kelime yok.</td></tr>';
+    $('#lBody').innerHTML = f.length ? f.map(v => '<tr><td><span class="it ' + artCls(v.article) + '">' + (artCls(v.article) ? v.article : '') + '</span> ' + esc(v.word) + '</td><td>' + esc(v.tr) + '</td><td class="mute">' + esc(v.plural || '—') + '</td><td style="font-size:14px;color:var(--ink2)">' + esc(v.exampleDe) + '</td><td class="act">' + sayBtn((artCls(v.article) ? v.article + ' ' : '') + v.word.replace(/\s*\(.*?\)/g, '') + (v.exampleDe ? '. ' + v.exampleDe : ''), 'sm') + '</td></tr>').join('') : '<tr><td colspan="5" class="mute" style="padding:40px;text-align:center;font-family:var(--sans);font-size:15px">Aramanızla eşleşen kelime yok.</td></tr>';
     $('#lCount').textContent = f.length + ' kelime';
   };
   const drawList = () => {
@@ -637,8 +660,46 @@ PAGES['seviye-tespiti'] = function placement() {
 };
 TITLES.placement = 'Seviye tespiti — Deutschtraum';
 
+/* ---------- sıfırdan başlangıç ---------- */
+PAGES.baslangic = function start() {
+  const G = DXG.start; if (!G) { go('ana-sayfa'); return; }
+  render(
+    '<section class="wrap" style="position:relative;padding-top:clamp(56px,8vw,110px)"><div aria-hidden="true" style="position:absolute;top:-160px;right:-160px;width:640px;height:640px;border-radius:50%;background:radial-gradient(circle,rgba(217,164,65,.14),rgba(217,164,65,0) 65%);pointer-events:none"></div>' +
+    '<div class="eyebrow u">Hiç Almanca bilmiyorsanız buradan başlayın</div><h1 class="h1" style="margin-top:22px;max-width:980px"><span class="ln"><span style="animation-delay:.1s">İlk günden</span></span><span class="ln"><span style="animation-delay:.22s" class="it"><span class="gold">ilk cümleye.</span></span></span></h1>' +
+    '<p class="lead u" style="margin:28px 0 0;animation-delay:.4s">Bu sayfa Almancaya sıfırdan başlayan biri için yol haritasıdır: dil hakkında bilmeniz gereken temel gerçekler, ilk gün öğreneceğiniz ifadeler, 8 haftalık A1 planı ve her gün yapacağınız 30 dakikalık rutin.</p>' +
+    '<div class="u" style="margin-top:36px;display:flex;flex-wrap:wrap;gap:12px;animation-delay:.5s"><a class="btn pri" href="#unite-a1-01">Ünite 01’e başla <span class="ar">→</span></a><a class="btn" href="#plan">8 haftalık planı gör</a></div></section>' +
+    '<section class="band wrap"><div class="eyebrow rv">Önce bunları bilin</div><h2 class="h2 rv" style="margin-top:14px">Almanca hakkında <span class="it mute">7 temel gerçek</span></h2><div class="grid g3" style="margin-top:44px">' +
+    G.facts.map((f, i) => '<div class="card spot rv" style="--d:' + (i % 3 * .07) + 's"><div class="serif it gl" style="font-size:34px;font-weight:300;line-height:1">' + (i + 1) + '</div><h3 style="margin:14px 0 8px;font:500 19px var(--sans);letter-spacing:0">' + esc(f[0]) + '</h3><p style="margin:0;font-size:15px;line-height:1.7;color:#AEB5C2">' + esc(f[1]) + '</p></div>').join('') + '</div></section>' +
+    '<section style="background:var(--bg2);border-block:1px solid var(--line)"><div class="wrap band"><div class="eyebrow rv">İlk gün</div><h2 class="h2 rv" style="margin-top:14px">İlk 36 ifade: <span class="it mute">dokunun, dinleyin, tekrar edin.</span></h2><div class="grid g3" style="margin-top:44px">' +
+    G.firstWords.map((g, i) => '<div class="card rv" style="--d:' + (i % 3 * .07) + 's"><h3 class="h3" style="font-size:24px;font-weight:400">' + esc(g[0]) + '</h3><div style="margin-top:14px;display:flex;flex-direction:column">' + g[1].map(w => '<div style="display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)">' + sayBtn(w[0], 'sm') + '<div><div class="serif" style="font-size:17px">' + esc(w[0]) + '</div><div class="mute" style="font-size:13px">' + esc(w[1]) + '</div></div></div>').join('') + '</div></div>').join('') + '</div></div></section>' +
+    '<section class="band wrap" id="plan"><div class="eyebrow rv">Yol haritası</div><h2 class="h2 rv" style="margin-top:14px">8 haftada <span class="it gold">A1</span></h2><p class="lead rv" style="margin:18px 0 0">Haftada 5 gün, günde yaklaşık 30 dakika çalıştığınızı varsayar. Daha hızlı ya da yavaş gitmekte özgürsünüz; önemli olan düzen.</p>' +
+    '<ol style="margin:44px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)">' + G.plan.map((p, i) => '<li class="rv" style="--d:' + (i * .04) + 's;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px 32px;padding:26px 4px;border-bottom:1px solid var(--line);align-items:start"><div><div class="serif it gl" style="font-size:26px;font-weight:300">' + esc(p[0]) + '</div><div style="margin-top:4px;font-size:18px">' + esc(p[1]) + '</div></div><div class="chips">' + p[2].map(n => { const u = unitsOf('A1').find(x => x.num === n); return '<a class="chip" href="#unite-a1-' + n + '" style="white-space:normal">' + n + ' · ' + esc(u ? u.title.split(/[:(&]/)[0].trim() : '') + (S.done['a1-' + n] ? ' ✓' : '') + '</a>'; }).join('') + '</div><p style="margin:0;font-size:15px;color:var(--ink2)">' + esc(p[3]) + '</p></li>').join('') + '</ol></section>' +
+    '<section style="background:var(--bg2);border-block:1px solid var(--line)"><div class="wrap band"><div class="eyebrow rv">Her gün</div><h2 class="h2 rv" style="margin-top:14px">30 dakikalık <span class="it mute">çalışma rutini</span></h2><div class="grid g4" style="margin-top:44px">' +
+    G.routine.map((r, i) => '<div class="rv" style="--d:' + (i * .08) + 's;border-top:1px solid rgba(240,198,116,.5);padding-top:24px"><div class="serif gold" style="font-size:40px;font-weight:300;line-height:1">' + esc(r[0]) + '</div><h3 style="margin:14px 0 6px;font:500 19px var(--sans);letter-spacing:0">' + esc(r[1]) + '</h3><p style="margin:0;font-size:15px;line-height:1.7;color:#AEB5C2">' + esc(r[2]) + '</p></div>').join('') + '</div></div></section>' +
+    '<section class="band wrap"><div class="eyebrow rv">Hedefler</div><h2 class="h2 rv" style="margin-top:14px">A1, A2, B1 <span class="it mute">ne anlama geliyor?</span></h2><div class="grid g3" style="margin-top:44px">' +
+    G.levels.map((l, i) => '<div class="card rv ' + (i === 2 ? 'goldc' : '') + '" style="--d:' + (i * .08) + 's"><div class="serif" style="font-size:72px;font-weight:300;line-height:.9"><span class="gold">' + l[0] + '</span></div><div class="mute" style="margin-top:12px;font-size:14px">' + esc(l[1]) + '</div><p style="margin:10px 0 0;font-size:15.5px;line-height:1.7;color:var(--ink2)">' + esc(l[2]) + '</p></div>').join('') + '</div>' +
+    '<div class="rv" style="margin-top:56px;display:flex;flex-wrap:wrap;gap:12px"><a class="btn pri" href="#unite-a1-01">Hazırım, Ünite 01 <span class="ar">→</span></a><a class="btn" href="#seviye-tespiti">Biraz biliyorum: seviye tespiti</a><a class="btn" href="#dilbilgisi">Dilbilgisi rehberi</a></div></section>'
+  );
+};
+TITLES.start = 'Sıfırdan başlangıç — Deutschtraum';
+
+/* ---------- dilbilgisi rehberi ---------- */
+PAGES.dilbilgisi = function grammar() {
+  const G = DXG.grammar || [];
+  render(head('Başvuru rehberi', 'Dilbilgisi, <span class="it gold">tek sayfada</span>', 'Takıldığınızda dönüp bakacağınız bütün tablolar: zamirler, artikeller, fiil çekimleri, edatlar, sıfat çekimi, zamanlar, cümle yapısı ve düzensiz fiiller.') +
+    '<div class="wrap" style="position:sticky;top:72px;z-index:20;background:rgba(7,9,15,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);margin-top:36px"><nav aria-label="Bölümler" style="display:flex;gap:6px;overflow-x:auto;padding:12px 0;scrollbar-width:none">' +
+    G.map(g => '<a class="chip" href="#dilbilgisi" data-a="gjump" data-v="' + g.id + '" style="flex:none">' + esc(g.t) + '</a>').join('') + '</nav></div>' +
+    '<section class="wrap" style="padding-block:24px 110px">' +
+    G.map((g, gi) => '<div id="g-' + g.id + '" class="rv" style="scroll-margin-top:150px;margin-top:64px"><div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:14px"><span class="serif it gl" style="font-size:26px;font-weight:300">' + (gi + 1) + '</span><h2 class="h3">' + esc(g.t) + '</h2></div><p style="margin:10px 0 22px;max-width:760px;color:var(--ink2)">' + esc(g.d) + '</p>' +
+      '<div class="tbl"><table class="stack"><thead><tr>' + g.h.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' + g.r.map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
+      (g.n ? '<p class="mute" style="margin:12px 0 0;font-size:14px">' + esc(g.n) + '</p>' : '') +
+      (g.x && g.x.length ? '<div class="grid g2" style="margin-top:14px;gap:12px">' + g.x.map(e => '<div style="display:flex;gap:14px;align-items:center;padding:14px 18px;border-radius:16px;border:1px solid var(--line);background:var(--card)">' + sayBtn(e[0], 'sm') + '<div><div class="serif" style="font-size:17px">' + esc(e[0]) + '</div><div class="mute" style="font-size:14px">' + esc(e[1]) + '</div></div></div>').join('') + '</div>' : '') + '</div>').join('') + '</section>');
+  H.gjump = d => { const el = $('#g-' + d.v); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+};
+TITLES.grammar = 'Dilbilgisi rehberi — Deutschtraum';
+
 /* ---------- başlat ---------- */
-try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())); if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k))); } catch (e) {}
+try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {}); if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k))); } catch (e) {}
 hud();
 addEventListener('resize', hud);
 addEventListener('hashchange', route);
