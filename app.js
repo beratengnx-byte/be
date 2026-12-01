@@ -197,6 +197,31 @@ PAGES['ana-sayfa'] = function home() {
   const nouns = DA.levels.A1.vocab.filter(v => artCls(v.article));
   const card = nouns[(new Date().getDate()) % nouns.length];
   const back = nouns[(new Date().getDate() + 7) % nouns.length], back2 = nouns[(new Date().getDate() + 13) % nouns.length];
+  /* vizyon / misyon / hedef kaydırıcısı */
+  const VM = [
+    ['Vizyonumuz', 'Türkçe konuşan herkesin Almancayı bir engel olarak değil, yeni bir hayatın anahtarı olarak görmesi.'],
+    ['Misyonumuz', 'Sıfırdan B1’e uzanan yolu ücretsiz, Türkçe ve adım adım sunmak: kuralı anlatmak, sesi duyurmak, pratiği her gün mümkün kılmak.'],
+    ['A1 hedefi', 'Kendinizi tanıtmak, alışveriş yapmak, yol ve saat sormak; Almancayla ilk gerçek sohbetinizi kurmak.'],
+    ['A2 hedefi', 'Geçmişi anlatmak, iş, sağlık ve günlük işler hakkında rahatça konuşup kısa mesajlar yazmak.'],
+    ['B1 hedefi', 'Goethe B1 sınavına hazır olmak; işte, okulda ve resmi dairede kendi sesinizle var olmak.']
+  ];
+  const vmHtml = '<div class="vm u" id="vm" role="region" aria-roledescription="kaydırıcı" aria-label="Vizyon, misyon ve hedefler" style="margin-top:34px;animation-delay:.55s">' +
+    '<div class="vm-track">' + VM.map((v, i) => '<div class="vm-slide' + (i ? '' : ' on') + '" aria-hidden="' + (i ? 'true' : 'false') + '"><div class="vm-label"><span class="vm-dot"></span>' + v[0] + '</div><p>' + v[1] + '</p></div>').join('') + '</div>' +
+    '<div class="vm-nav">' + VM.map((v, i) => '<button data-a="vmgo" data-i="' + i + '" aria-label="' + v[0] + '"' + (i ? '' : ' class="on"') + '><i></i></button>').join('') + '</div></div>';
+  /* kart destesi: her kart çevrilebilir, yandakiler öne gelir */
+  const deck = [card, back, back2];
+  const order = [0, 1, 2];
+  const faces = (c, label) => {
+    const big = c.word.length > 7 ? 'clamp(36px,4.2vw,52px)' : 'clamp(46px,5.6vw,66px)';
+    return '<div class="flip"><div class="face front"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mute)"><span class="' + c.article + '">' + c.article.toUpperCase() + '</span><span>' + label + '</span></div>' +
+      '<div class="serif" style="margin-top:auto;font-weight:300;font-size:' + big + ';line-height:1;letter-spacing:-.03em;overflow-wrap:anywhere"><span class="it ' + c.article + '">' + c.article + '</span><br>' + esc(c.word) + '</div>' +
+      '<div style="margin-top:14px;font-size:15px;color:#AEB5C2">Çoğul: ' + esc(c.plural || '—') + '</div><div style="margin-top:22px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)">Çevirmek için dokunun ↻</div></div>' +
+      '<div class="face back"><div style="font-size:12px;letter-spacing:.1em;opacity:.7">TÜRKÇESİ</div><div class="serif" style="margin-top:auto;font-size:clamp(40px,5vw,60px);line-height:1">' + esc(c.tr.toLowerCase()) + '</div>' +
+      (c.exampleDe ? '<div class="serif it" style="margin-top:18px;font-size:19px;line-height:1.4">„' + esc(c.exampleDe) + '“</div><div style="margin-top:6px;font-size:15px;opacity:.8">' + esc(c.exampleTr) + '</div>' : '') + '</div></div>';
+  };
+  const deckHtml = () => '<div class="u" style="flex:1 1 400px;animation-delay:.45s"><div class="deck" id="deck">' +
+    deck.map((c, i) => '<button class="dk p' + order.indexOf(i) + '" data-a="deck" data-i="' + i + '" aria-label="Kart: ' + esc(c.article + ' ' + c.word) + '"><div class="flipbox fl" style="animation-delay:' + (i * 1.3) + 's">' + faces(c, i ? 'Kelime kartı · A1' : 'Günün kelimesi · A1') + '</div></button>').join('') +
+    '</div><div class="deck-ctl"><button class="icon sm" data-a="deckstep" data-v="-1" aria-label="Önceki kart">←</button><span>Öne getirmek için yandaki kartlara, çevirmek için öndekine dokunun</span><button class="icon sm" data-a="deckstep" data-v="1" aria-label="Sonraki kart">→</button></div></div>';
   const marqueeWords = nouns.slice(0, 14).map(v => '<span style="display:inline-flex;align-items:baseline;gap:10px;padding:0 30px;font:300 30px var(--serif);white-space:nowrap"><span class="it ' + v.article + '">' + v.article + '</span>' + esc(v.word) + '<span style="font:14px var(--sans);color:var(--mute)">' + esc(v.tr.toLowerCase()) + '</span><span class="gl" style="margin-left:30px;font-size:16px">✦</span></span>').join('');
   const started = LEVELS.some(l => doneCount(l) > 0);
   const nu = nextUnit(lv);
@@ -217,21 +242,13 @@ PAGES['ana-sayfa'] = function home() {
     '<div style="flex:1 1 520px">' +
     '<div class="u" style="display:inline-flex;align-items:center;gap:12px;padding:8px 16px 8px 12px;border-radius:999px;border:1px solid var(--line2);background:rgba(255,255,255,.03);font-size:13px;color:var(--ink2)"><span style="width:8px;height:8px;border-radius:50%;background:var(--gold);animation:pulse 2s infinite"></span>Türkçe konuşanlar için A1 → B1 Almanca akademisi</div>' +
     '<h1 class="h1" style="margin-top:32px"><span class="ln"><span style="animation-delay:.12s">Almancayı</span></span><span class="ln"><span style="animation-delay:.24s">sıfırdan</span></span><span class="ln"><span style="animation-delay:.36s" class="it"><span class="gold">B1’e</span> taşıyın.</span></span></h1>' +
-    '<p class="lead u" style="margin:32px 0 0;animation-delay:.55s">Kural Türkçe, ses Almanca, tekrar düzenli. ' + TOTALS.units + ' ünitelik müfredat sizi alfabeden Goethe B1 sınav salonuna kadar, hiçbir konuyu atlatmadan götürür.</p>' +
+    vmHtml +
     '<div class="u" style="margin-top:40px;display:flex;flex-wrap:wrap;gap:12px;animation-delay:.7s">' +
     (started ? '<a class="btn pri" href="#unite-' + ukey(lv, nu) + '">Kaldığın yerden devam et · ' + lv + ' ' + nu.num + ' <span class="ar">→</span></a>' : '<a class="btn pri" href="#unite-a1-01">Ünite 01 ile başla <span class="ar">→</span></a>') +
     '<a class="btn" href="#baslangic">Sıfırdan başlangıç rehberi</a><a class="btn" href="#seviye-tespiti" style="border-color:transparent">Seviye tespiti →</a></div>' +
     '<div class="u" style="margin-top:56px;display:flex;flex-wrap:wrap;gap:clamp(24px,4vw,48px);animation-delay:.85s">' +
     [[TOTALS.units, 'ünite'], [TOTALS.vocab, 'kelime kartı'], [TOTALS.practice, 'alıştırma'], [TOTALS.videos, 'video ders']].map(([n, t]) => '<div><div class="serif" style="font-size:42px;font-weight:300;line-height:1">' + n + '</div><div style="margin-top:8px;font-size:13px;color:var(--mute)">' + t + '</div></div>').join('') + '</div></div>' +
-    '<div class="u" style="flex:1 1 400px;height:clamp(420px,46vw,520px);position:relative;animation-delay:.45s">' +
-    '<div aria-hidden="true" style="--r:-9deg;position:absolute;left:4%;top:60px;width:min(300px,62%);height:380px;border-radius:28px;background:#10141F;border:1px solid var(--line);animation:float 7s ease-in-out infinite;padding:28px"><div class="' + back.article + '" style="font-size:12px;letter-spacing:.1em">' + back.article.toUpperCase() + '</div><div class="serif" style="margin-top:10px;font-size:32px;color:var(--dim)">' + esc(back.word) + '</div></div>' +
-    '<div aria-hidden="true" style="--r:8deg;position:absolute;right:2%;top:24px;width:min(300px,62%);height:380px;border-radius:28px;background:#10141F;border:1px solid var(--line);animation:float 8s 1s ease-in-out infinite;padding:28px"><div class="' + back2.article + '" style="font-size:12px;letter-spacing:.1em">' + back2.article.toUpperCase() + '</div><div class="serif" style="margin-top:10px;font-size:32px;color:var(--dim)">' + esc(back2.word) + '</div></div>' +
-    '<button class="flipbox" data-a="flip" aria-label="Kartı çevir: ' + esc(card.article + ' ' + card.word) + '" style="position:absolute;left:50%;top:50%;width:min(340px,80%);height:min(420px,92%);transform:translate(-50%,-50%);padding:0;border:0;background:none;cursor:pointer">' +
-    '<div class="flip" id="heroFlip"><div class="face front"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mute)"><span class="' + card.article + '">' + card.article.toUpperCase() + '</span><span>Günün kelimesi · A1</span></div>' +
-    '<div class="serif" style="margin-top:auto;font-weight:300;font-size:' + (card.word.length > 7 ? 'clamp(38px,4.4vw,54px)' : 'clamp(48px,6vw,70px)') + ';line-height:1;letter-spacing:-.03em;overflow-wrap:anywhere"><span class="it ' + card.article + '">' + card.article + '</span><br>' + esc(card.word) + '</div>' +
-    '<div style="margin-top:16px;font-size:15px;color:#AEB5C2">Çoğul: ' + esc(card.plural || '—') + '</div><div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)">Çevirmek için dokunun ↻</div></div>' +
-    '<div class="face back"><div style="font-size:12px;letter-spacing:.1em;opacity:.7">TÜRKÇESİ</div><div class="serif" style="margin-top:auto;font-size:clamp(44px,5.4vw,64px);line-height:1">' + esc(card.tr.toLowerCase()) + '</div>' +
-    '<div class="serif it" style="margin-top:20px;font-size:20px;line-height:1.4">„' + esc(card.exampleDe) + '“</div><div style="margin-top:6px;font-size:15px;opacity:.8">' + esc(card.exampleTr) + '</div></div></div></button></div></section>' +
+    deckHtml() + '</section>' +
     '<div aria-label="Örnek kelimeler" style="border-block:1px solid var(--line);padding:24px 0;overflow:hidden"><div style="display:flex;width:max-content;animation:marq 52s linear infinite">' + marqueeWords + marqueeWords + '</div></div>' +
     '<section class="band wrap" id="seviyeler"><div class="rv" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:28px"><div><div class="eyebrow">Seviyeler</div><h2 class="h2" style="margin-top:16px">Üç seviye.<br><span class="it mute">Tek kesintisiz yol.</span></h2></div>' +
     '<div class="lvl" role="group" aria-label="Seviye önizle" id="homeLvl" style="padding:6px"><i style="top:6px;left:6px;width:76px;height:48px;transform:translateX(' + LEVELS.indexOf(lv) * 76 + 'px)"></i>' + LEVELS.map(l => '<button data-a="hl" data-v="' + l + '" aria-pressed="' + (l === lv) + '" style="width:76px;height:48px;font-size:20px">' + l + '</button>').join('') + '</div></div>' +
@@ -246,7 +263,15 @@ PAGES['ana-sayfa'] = function home() {
     '<div class="rv wrap" style="position:relative;max-width:1000px;padding-block:clamp(90px,12vw,150px);text-align:center"><div class="serif it mute" style="font-size:22px">Heute fängst du an.</div><h2 class="serif" style="margin-top:16px;font-weight:300;font-size:clamp(52px,8vw,92px);line-height:.98;letter-spacing:-.035em">Bugün <span class="gold it">başlıyorsunuz.</span></h2>' +
     '<a class="btn pri" style="margin-top:44px;min-height:58px;padding-inline:34px;font-size:17px" href="#unite-' + ukey(lv, nu) + '">İlk derse geç <span class="ar">→</span></a></div></section>'
   );
-  H.flip = () => $('#heroFlip').classList.toggle('on');
+  const applyDeck = () => $$('#deck .dk').forEach(b => { const p = order.indexOf(+b.dataset.i); b.className = 'dk p' + p; if (p) b.querySelector('.flip').classList.remove('on'); });
+  H.deck = d => { const i = +d.i; if (order[0] === i) { $('#deck .dk[data-i="' + i + '"] .flip').classList.toggle('on'); return; } while (order[0] !== i) order.push(order.shift()); applyDeck(); };
+  H.deckstep = d => { if (+d.v > 0) order.push(order.shift()); else order.unshift(order.pop()); applyDeck(); };
+  let vi = 0;
+  const vmShow = n => { vi = (n + VM.length) % VM.length; $$('#vm .vm-slide').forEach((el, k) => { el.classList.toggle('on', k === vi); el.classList.toggle('past', k < vi); el.setAttribute('aria-hidden', k !== vi); }); $$('#vm .vm-nav button').forEach((b, k) => { b.classList.toggle('on', k === vi); }); };
+  H.vmgo = d => { vmShow(+d.i); restartVm(); };
+  let vmTimer = null;
+  const restartVm = () => { clearInterval(vmTimer); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; vmTimer = setInterval(() => { if (!$('#vm')) { clearInterval(vmTimer); return; } if (!$('#vm').matches(':hover')) vmShow(vi + 1); }, 5000); };
+  restartVm();
   H.openlv = d => { S.level = d.v; save(); hud(); go('mufredat'); };
   H.hl = d => {
     if (hl.sel === d.v) return; hl.sel = d.v;

@@ -132,6 +132,31 @@ textarea.field{min-height:180px;resize:vertical;line-height:1.6}
 .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:30px;padding:clamp(24px,4vw,36px);display:flex;flex-direction:column;text-align:left}
 .face.front{background:linear-gradient(160deg,#182033,#0D111B);border:1px solid rgba(240,198,116,.35);box-shadow:0 50px 100px -30px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.08)}
 .face.back{background:linear-gradient(160deg,var(--gold),var(--gold2));color:var(--goldink);transform:rotateY(180deg)}
+/* vizyon kaydırıcısı ve kart destesi */
+.vm{max-width:600px}
+.vm-track{position:relative;min-height:128px}
+.vm-slide{position:absolute;inset:0;opacity:0;transform:translateY(22px);filter:blur(6px);transition:opacity .9s var(--ease),transform .9s var(--ease),filter .9s var(--ease);pointer-events:none}
+.vm-slide.past{transform:translateY(-22px)}
+.vm-slide.on{opacity:1;transform:none;filter:none;pointer-events:auto}
+.vm-label{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--gold)}
+.vm-dot{width:18px;height:1px;background:var(--gold)}
+.vm-slide p{margin:10px 0 0;font:300 clamp(19px,1.9vw,23px)/1.5 var(--serif);color:var(--ink);text-wrap:balance}
+.vm-nav{display:flex;gap:8px;margin-top:14px}
+.vm-nav button{width:44px;height:28px;border:0;background:none;padding:0;cursor:pointer;display:flex;align-items:center}
+.vm-nav i{display:block;width:100%;height:3px;border-radius:2px;background:#2A3040;position:relative;overflow:hidden}
+.vm-nav button.on i::after{content:"";position:absolute;inset:0;background:var(--gold);transform-origin:left;animation:vmfill 5s linear forwards}
+.vm:hover .vm-nav button.on i::after{animation-play-state:paused}
+@keyframes vmfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.deck{position:relative;height:clamp(420px,46vw,520px)}
+.dk{position:absolute;left:50%;top:50%;width:min(320px,72%);height:min(410px,90%);padding:0;border:0;background:none;cursor:pointer;transition:transform .9s var(--ease),filter .9s var(--ease);will-change:transform}
+.dk.p0{z-index:3;transform:translate(-50%,-50%)}
+.dk.p1{z-index:2;transform:translate(-98%,-46%) rotate(-9deg) scale(.86);filter:brightness(.5) saturate(.8)}
+.dk.p2{z-index:1;transform:translate(-2%,-56%) rotate(8deg) scale(.86);filter:brightness(.5) saturate(.8)}
+.dk.p1:hover,.dk.p2:hover{filter:brightness(.72)}
+.dk .fl{width:100%;height:100%;animation:bob 7s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.deck-ctl{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:6px;font-size:13px;color:var(--mute);text-align:center}
+@media(max-width:600px){.deck-ctl span{display:none}.vm-track{min-height:150px}.dk{width:min(280px,68%)}.dk.p1{transform:translate(-82%,-47%) rotate(-7deg) scale(.84)}.dk.p2{transform:translate(-18%,-55%) rotate(7deg) scale(.84)}}
 /* motion */
 @keyframes up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0;transform:translateY(14px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
