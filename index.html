@@ -183,6 +183,66 @@ textarea.field{min-height:180px;resize:vertical;line-height:1.6}
 footer.foot{border-top:1px solid var(--line);padding-block:40px;color:var(--mute);font-size:14px}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.rv{opacity:1;transform:none;filter:none}}
 header.top.scrolled{background:rgba(30,10,16,.9);box-shadow:0 10px 30px -18px rgba(0,0,0,.8);border-bottom-color:rgba(235,211,174,.14)}.btn:active{transform:scale(.97);transition-duration:.12s}@media (hover:none){.card:hover,.card.lift:hover{transform:none}}::view-transition-old(root){animation:vtOut .22s cubic-bezier(.2,.8,.2,1) both}::view-transition-new(root){animation:vtIn .5s cubic-bezier(.2,.8,.2,1) both}@keyframes vtOut{to{opacity:0;transform:translateY(-6px)}}@keyframes vtIn{from{opacity:0;transform:translateY(12px)}}.cnt{font-variant-numeric:tabular-nums}.vt #view{animation:none}@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
+
+/* ses düğmesi */
+.icon.sfx{width:38px;height:38px;color:var(--ink2)}.icon.sfx .s-off{display:none}.icon.sfx.off .s-on{display:none}.icon.sfx.off .s-off{display:block}.icon.sfx.off{color:var(--dim);border-style:dashed}
+@media (hover:hover){.icon.sfx:hover{color:var(--gold);border-color:rgba(235,211,174,.5)}}
+/* ünite geçişleri: yöne göre kayma */
+html.ut-next::view-transition-old(root){animation:utOutL .38s cubic-bezier(.2,.8,.2,1) both}
+html.ut-next::view-transition-new(root){animation:utInR .6s cubic-bezier(.2,.8,.2,1) both}
+html.ut-prev::view-transition-old(root){animation:utOutR .38s cubic-bezier(.2,.8,.2,1) both}
+html.ut-prev::view-transition-new(root){animation:utInL .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes utOutL{to{opacity:0;transform:translateX(-56px) scale(.985);filter:blur(4px)}}
+@keyframes utOutR{to{opacity:0;transform:translateX(56px) scale(.985);filter:blur(4px)}}
+@keyframes utInR{from{opacity:0;transform:translateX(64px) scale(.985);filter:blur(4px)}}
+@keyframes utInL{from{opacity:0;transform:translateX(-64px) scale(.985);filter:blur(4px)}}
+html.ut-next:not(.vt) #view{animation:utInR .6s cubic-bezier(.2,.8,.2,1) both}
+html.ut-prev:not(.vt) #view{animation:utInL .6s cubic-bezier(.2,.8,.2,1) both}
+/* ünite başlığı: dev numara + ilerleme rayı */
+.uhead{position:relative}
+.uhead>*:not(.ughost){position:relative;z-index:1}
+.ughost{position:absolute;right:clamp(8px,4vw,48px);top:clamp(10px,3vw,30px);z-index:0;font:italic 300 clamp(130px,22vw,290px)/1 var(--serif);color:transparent;-webkit-text-stroke:1px rgba(235,211,174,.2);pointer-events:none;user-select:none;animation:ughost 1.1s cubic-bezier(.2,.8,.2,1) .1s both}
+@keyframes ughost{from{opacity:0;transform:translateY(34px) scale(.94)}}
+.urail{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:18px}
+.urail a{width:18px;height:6px;border-radius:99px;background:rgba(235,211,174,.16);transform-origin:left;animation:urail .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*28ms);transition:background .3s,width .3s}
+.urail a.done{background:rgba(127,216,166,.65)}
+.urail a.on{width:38px;background:linear-gradient(90deg,var(--gold2),var(--gold));box-shadow:0 0 14px rgba(235,211,174,.45)}
+.urail a:hover{background:rgba(235,211,174,.45)}
+.urail span{margin-left:8px;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+@keyframes urail{from{transform:scaleX(0);opacity:0}}
+/* ek bilgiler */
+.xcan ul{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}
+.xcan li{display:flex;gap:12px;align-items:flex-start;font-size:16.5px;line-height:1.55;color:var(--ink2)}
+.xcan .ck{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:#07130C;background:var(--ok);transform:scale(0);transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.rv.in .xcan .ck,.xcan.in .ck{transform:none}
+.xcan.in li:nth-child(2) .ck{transition-delay:.12s}.xcan.in li:nth-child(3) .ck{transition-delay:.24s}
+.xtip,.xfact{position:relative;overflow:hidden}
+.xtip p,.xfact p{margin:12px 0 0;font-size:16px;line-height:1.7;color:var(--ink2)}
+.xtip{background:linear-gradient(150deg,rgba(235,211,174,.10),rgba(122,31,46,.18))}
+.xfact{background:linear-gradient(150deg,rgba(122,31,46,.28),rgba(30,10,16,.2))}
+.xi{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(235,211,174,.15);margin-right:6px;font-size:12px}
+.xdlg{display:flex;flex-direction:column;gap:14px;background:var(--bg2)}
+.xl{display:flex;gap:12px;align-items:flex-end;max-width:86%}
+.xl.r{flex-direction:row-reverse;align-self:flex-end}
+.xl .who{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:italic 15px var(--serif);background:rgba(235,211,174,.14);color:var(--gold)}
+.xl.r .who{background:rgba(178,59,79,.35);color:#F6ECDF}
+.xb{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:18px 18px 18px 6px;padding:12px 16px}
+.xl.r .xb{border-radius:18px 18px 6px 18px;background:rgba(235,211,174,.08)}
+.xde{font:400 18px/1.45 var(--serif);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.xok{font-size:13.5px;margin-top:3px}.xtr{font-size:14.5px;margin-top:2px}
+.rv .xl{opacity:0;transform:translateY(12px)}
+.rv.in .xl{opacity:1;transform:none;transition:opacity .5s cubic-bezier(.2,.8,.2,1) var(--d),transform .5s cubic-bezier(.2,.8,.2,1) var(--d)}
+/* cevap geri bildirimi */
+.opt.ok{animation:dtOk .55s cubic-bezier(.2,.8,.2,1)}
+.opt.bad{animation:dtShake .45s cubic-bezier(.36,.07,.19,.97)}
+@keyframes dtOk{40%{transform:scale(1.02);box-shadow:0 0 0 6px rgba(127,216,166,.15)}}
+@keyframes dtShake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+/* konfeti */
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:200;overflow:hidden}
+.confetti i{position:absolute;top:-24px;left:var(--x);border-radius:2px;animation:conf var(--t) cubic-bezier(.2,.6,.4,1) var(--d) both}
+@keyframes conf{to{transform:translate(var(--dx),110vh) rotate(var(--r));opacity:.9}}
+@media (prefers-reduced-motion:reduce){html.ut-next::view-transition-old(root),html.ut-next::view-transition-new(root),html.ut-prev::view-transition-old(root),html.ut-prev::view-transition-new(root),html.ut-next #view,html.ut-prev #view,.ughost,.urail a,.opt.ok,.opt.bad{animation:none!important}.rv .xl{opacity:1;transform:none}.xcan .ck{transform:none}}
+@media (max-width:600px){.urail a{width:12px}.urail a.on{width:26px}.xl{max-width:100%}}
 </style>
 </head>
 <body>
@@ -194,6 +254,7 @@ header.top.scrolled{background:rgba(30,10,16,.9);box-shadow:0 10px 30px -18px rg
 <div class="hud">
 <span class="streak"><strong id="hStreak">0</strong> gün seri</span>
 <span class="xp"><strong id="hXp">0</strong> XP</span>
+<button class="icon sfx" id="sfxBtn" aria-pressed="true" aria-label="Ses efektleri"><svg class="s-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7"/><path d="M18.6 6a8.5 8.5 0 0 1 0 12"/></svg><svg class="s-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg></button>
 <div class="lvl" role="group" aria-label="Seviye seç" id="lvl"><i></i><button data-l="A1">A1</button><button data-l="A2">A2</button><button data-l="B1">B1</button></div>
 <button class="burger" id="burger" aria-label="Menüyü aç"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
 </div>
@@ -215,6 +276,7 @@ header.top.scrolled{background:rgba(30,10,16,.9);box-shadow:0 10px 30px -18px rg
 <script src="content/b1-3.js"></script>
 <script src="content/a1-okunus.js"></script>
 <script src="content/guides.js"></script>
+<script src="content/ekstra.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

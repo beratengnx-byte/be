@@ -22,7 +22,9 @@ function touchStreak() {
   S.streak = S.last === y ? S.streak + 1 : 1;
   S.last = t;
 }
+let xpFired = false, sfxLock = false;
 function addXP(n, msg) {
+  xpFired = true; if (n >= 20) { SFX.play('win'); confetti(); } else if (!sfxLock) SFX.play('correct');
   touchStreak();
   S.xp += n; save(); hud();
   toast((msg ? msg + ' · ' : '') + '+' + n + ' XP');
@@ -39,6 +41,37 @@ function hud() {
   const i = LEVELS.indexOf(S.level);
   const bw = ($('#lvl button') || {}).offsetWidth || 52; $('#lvl i').style.width = bw + 'px'; $('#lvl i').style.transform = 'translateX(' + i * bw + 'px)';
   $$('#lvl button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === S.level));
+}
+
+/* ---------- ses efektleri (Web Audio, dosya yok) ---------- */
+const SFX = (() => {
+  let ac = null, on = true;
+  try { on = localStorage.getItem('dt-sfx') !== '0'; } catch (e) {}
+  const ctx = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (ac.state === 'suspended') ac.resume().catch(() => {}); return ac; };
+  const tone = (f, t, d, type, g, f2) => { const a = ctx(); if (!a) return; const o = a.createOscillator(), v = a.createGain(), t0 = a.currentTime + t; o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + d); v.gain.setValueAtTime(0.0001, t0); v.gain.exponentialRampToValueAtTime(g, t0 + 0.012); v.gain.exponentialRampToValueAtTime(0.0001, t0 + d); o.connect(v).connect(a.destination); o.start(t0); o.stop(t0 + d + 0.05); };
+  const noise = (t, d, g, f1, f2, q) => { const a = ctx(); if (!a) return; const n = Math.floor(a.sampleRate * d), b = a.createBuffer(1, n, a.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1; const s = a.createBufferSource(); s.buffer = b; const fl = a.createBiquadFilter(); fl.type = 'bandpass'; fl.Q.value = q || 1.2; const t0 = a.currentTime + t; fl.frequency.setValueAtTime(f1, t0); fl.frequency.exponentialRampToValueAtTime(f2, t0 + d); const v = a.createGain(); v.gain.setValueAtTime(0.0001, t0); v.gain.exponentialRampToValueAtTime(g, t0 + d * 0.35); v.gain.exponentialRampToValueAtTime(0.0001, t0 + d); s.connect(fl).connect(v).connect(a.destination); s.start(t0); s.stop(t0 + d + 0.05); };
+  const P = {
+    whoosh: () => { noise(0, 0.42, 0.09, 380, 2600, 0.9); tone(523, 0.16, 0.5, 'sine', 0.025); tone(784, 0.22, 0.6, 'sine', 0.02); },
+    back: () => { noise(0, 0.38, 0.08, 2400, 420, 0.9); tone(659, 0.14, 0.45, 'sine', 0.022); },
+    correct: () => { tone(880, 0, 0.25, 'sine', 0.07); tone(1318.5, 0.09, 0.45, 'sine', 0.06); tone(1760, 0.09, 0.3, 'triangle', 0.012); },
+    wrong: () => { tone(233, 0, 0.26, 'triangle', 0.07, 174); tone(185, 0.07, 0.3, 'sine', 0.04, 150); },
+    flip: () => { noise(0, 0.11, 0.07, 1800, 5200, 0.7); },
+    tick: () => { tone(1250, 0, 0.05, 'sine', 0.03); },
+    win: () => { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.09, 0.7, 'sine', 0.06)); tone(1567.98, 0.36, 0.9, 'triangle', 0.018); noise(0.3, 0.6, 0.02, 4000, 9000, 0.6); }
+  };
+  return {
+    play(k) { if (!on || document.hidden || !P[k]) return; try { P[k](); } catch (e) {} },
+    get on() { return on; },
+    set(v) { on = v; try { localStorage.setItem('dt-sfx', v ? '1' : '0'); } catch (e) {} }
+  };
+})();
+function sfxUI() { const b = $('#sfxBtn'); if (!b) return; b.setAttribute('aria-pressed', SFX.on); b.title = SFX.on ? 'Ses efektleri açık' : 'Ses efektleri kapalı'; b.classList.toggle('off', !SFX.on); }
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div'); box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');
+  const C = ['#EBD3AE', '#D9B58C', '#C9A27A', '#B23B4F', '#F6ECDF', '#7FD8A6'];
+  for (let i = 0; i < 42; i++) { const p = document.createElement('i'); p.style.cssText = '--x:' + (Math.random() * 100) + 'vw;--dx:' + (Math.random() * 160 - 80) + 'px;--r:' + (Math.random() * 720 - 360) + 'deg;--d:' + (Math.random() * 0.35) + 's;--t:' + (1.4 + Math.random() * 0.9) + 's;background:' + C[i % C.length] + ';width:' + (6 + Math.random() * 6) + 'px;height:' + (8 + Math.random() * 8) + 'px'; box.appendChild(p); }
+  document.body.appendChild(box); setTimeout(() => box.remove(), 2600);
 }
 
 /* ---------- ses ---------- */
@@ -169,8 +202,12 @@ function route() {
     document.title = (TITLES[fn.name] || 'Deutschtraum');
   };
   const reduceM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (current && document.startViewTransition && !reduceM) { try { const de = document.documentElement; de.classList.add('vt'); const vt = document.startViewTransition(swap); vt.finished.finally(() => de.classList.remove('vt')); } catch (e) { document.documentElement.classList.remove('vt'); swap(); } }
-  else if (current && !reduceM) { view.classList.add('out'); setTimeout(swap, 220); } else swap();
+  const uIdx = k => { const mm = (k || '').match(/^unite-(a1|a2|b1)-(\d\d)$/); return mm ? LEVELS.indexOf(mm[1].toUpperCase()) * 100 + +mm[2] : -1; };
+  const fromU = uIdx(current), toU = uIdx(h), de0 = document.documentElement;
+  de0.classList.remove('ut-next', 'ut-prev');
+  if (current && toU >= 0) { if (fromU >= 0 && toU !== fromU) { de0.classList.add(toU > fromU ? 'ut-next' : 'ut-prev'); SFX.play(toU > fromU ? 'whoosh' : 'back'); } else if (fromU < 0) { de0.classList.add('ut-next'); SFX.play('whoosh'); } }
+  if (current && document.startViewTransition && !reduceM) { try { const de = document.documentElement; de.classList.add('vt'); const vt = document.startViewTransition(swap); vt.finished.finally(() => de.classList.remove('vt', 'ut-next', 'ut-prev')); } catch (e) { document.documentElement.classList.remove('vt'); swap(); } }
+  else if (current && !reduceM) { view.classList.add('out'); setTimeout(() => { swap(); setTimeout(() => de0.classList.remove('ut-next', 'ut-prev'), 700); }, 220); } else swap();
   current = h;
 }
 const TITLES = {};
@@ -182,8 +219,18 @@ document.addEventListener('click', e => {
   if (s) { e.preventDefault(); if (s.classList.contains('on')) { speechSynthesis.cancel(); stopBtn(); } else speak(s.dataset.say, s.classList.contains('icon') ? s : null); return; }
   const lv = e.target.closest('#lvl button');
   if (lv) { setLevel(lv.dataset.l); return; }
+  if (e.target.closest('#sfxBtn')) { SFX.set(!SFX.on); sfxUI(); if (SFX.on) SFX.play('tick'); return; }
   const a = e.target.closest('[data-a]');
-  if (a && H[a.dataset.a]) { e.preventDefault(); H[a.dataset.a](a.dataset, a, e); }
+  if (a && H[a.dataset.a]) {
+    e.preventDefault(); const act = a.dataset.a, di = a.dataset.i;
+    xpFired = false; sfxLock = act === 'pick';
+    H[act](a.dataset, a, e);
+    sfxLock = false;
+    if (act === 'pick') { const el = document.querySelector('.opt[data-i="' + di + '"]'); if (el && el.classList.contains('ok')) SFX.play('correct'); else if (el && el.classList.contains('bad')) SFX.play('wrong'); }
+    else if (act === 'gpick' || act === 'scheck') { if (!xpFired) SFX.play('wrong'); }
+    else if (act === 'cflip' || act === 'deck') SFX.play('flip');
+    else if (/^(qnext|tnext|gnext|snext|lnext|enext|eprev|rate|deckstep)$/.test(act)) SFX.play('tick');
+  }
 });
 function setLevel(l) {
   if (l === S.level) return;
@@ -195,6 +242,7 @@ function setLevel(l) {
 const navHref = k => k.includes('.') ? k : '#' + k;
 const navHtml = NAV.map(([k, t]) => '<a href="' + navHref(k) + '">' + t + '</a>').join('');
 $('#nav').innerHTML = navHtml;
+sfxUI();
 $('#sheetNav').innerHTML = '<a href="#ana-sayfa">Ana sayfa</a>' + NAV.map(([k, t], i) => '<a href="' + navHref(k) + '" style="transition-delay:' + (0.05 * (i + 1)) + 's">' + t + '</a>').join('') + '<a href="#seviye-tespiti" style="transition-delay:.45s">Seviye tespiti</a>';
 const sheet = $('#sheet');
 const openSheet = o => { sheet.classList.toggle('open', o); sheet.setAttribute('aria-hidden', !o); document.body.style.overflow = o ? 'hidden' : ''; };
@@ -326,7 +374,7 @@ PAGES.unite = function unit(arg) {
   if (S.level !== lv) { S.level = lv; save(); hud(); }
   const u = us[idx], key = ukey(lv, u), prev = us[idx - 1], next = us[idx + 1];
   const vids = DA.levels[lv].videos.filter(v => (u.linkedVideoNos || []).includes(v.no));
-  const X = DXU[key] || null;
+  const X = DXU[key] || null, XX = (window.DXX || {})[key] || null;
   const extraQs = X && X.q ? X.q.map(q => ({ question: q[0], options: q[1], correctIndex: q[2], explanation: q[3] })) : [];
   const Q = { i: 0, picks: [], qs: u.questions.concat(extraQs) };
   const lessonHtml = X && X.l ? '<div class="card u" style="animation-delay:.22s;background:var(--bg2)"><div class="eyebrow">Adım adım konu anlatımı</div><ol style="margin:18px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:26px">' +
@@ -337,6 +385,16 @@ PAGES.unite = function unit(arg) {
     X.m.map(m => '<div class="card" style="padding:20px 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px 24px;align-items:start"><div><div style="font-size:12px;color:var(--bad)">✗ Yanlış</div><div class="serif" style="margin-top:4px;font-size:18px;text-decoration:line-through;text-decoration-color:rgba(255,138,128,.6);color:var(--mute)">' + esc(m[0]) + '</div></div><div><div style="font-size:12px;color:var(--ok)">✓ Doğru</div><div class="serif" style="margin-top:4px;font-size:18px">' + esc(m[1]) + '</div></div><div style="font-size:14.5px;line-height:1.6;color:var(--ink2)">' + esc(m[2]) + '</div></div>').join('') + '</div></div>' : '';
   const vocabHtml = X && X.v ? '<div class="rv"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:12px;margin:20px 0 16px"><h2 class="h3">Bu ünitenin <span class="it gl">kelimeleri</span></h2><a class="gl" href="#kelimeler" style="font-size:14px">Kelime kartlarında çalış →</a></div><div class="tbl"><table class="stack"><thead><tr><th>Kelime</th><th>Çoğul</th><th>Türkçe</th><th style="width:70px">Dinle</th></tr></thead><tbody>' +
     X.v.map(w => { const a = artCls(w[0]); return '<tr><td>' + (w[0] ? '<span class="it ' + a + '">' + esc(w[0]) + '</span> ' : '') + esc(w[1]) + '</td><td class="mute" style="font-size:15px">' + esc(w[2] || '') + '</td><td>' + esc(w[3]) + '</td><td class="act">' + sayBtn((w[0] ? w[0] + ' ' : '') + w[1].replace(/\s*\(.*?\)/g, '')) + '</td></tr>'; }).join('') + '</tbody></table></div></div>' : '';
+  const extraHtml = XX ? (
+    '<div class="grid g2 xg">' +
+    (XX.c ? '<div class="card rv xcan"><div class="eyebrow">Bu ünitenin sonunda</div><ul>' + XX.c.map(c => '<li><span class="ck" aria-hidden="true">✓</span>' + esc(c) + '</li>').join('') + '</ul></div>' : '') +
+    '<div style="display:flex;flex-direction:column;gap:24px">' +
+    (XX.t ? '<div class="card rv xtip" style="--d:.06s"><div class="eyebrow"><span class="xi" aria-hidden="true">✦</span> Ezber hilesi</div><p>' + esc(XX.t) + '</p></div>' : '') +
+    (XX.f ? '<div class="card rv xfact" style="--d:.12s"><div class="eyebrow"><span class="xi" aria-hidden="true">?</span> Biliyor muydun?</div><p>' + esc(XX.f) + '</p></div>' : '') +
+    '</div></div>' +
+    (XX.d ? '<div class="rv"><h2 class="h3" style="margin:20px 0 16px">Gerçek <span class="it gl">hayatta</span></h2><div class="card xdlg">' + XX.d.map((l, i) => '<div class="xl ' + (i % 2 ? 'r' : '') + '" style="--d:' + (i * 0.08) + 's"><span class="who">' + esc(l[0]) + '</span><div class="xb"><div class="xde">' + esc(l[1]) + ' ' + sayBtn(l[1], 'sm') + '</div><div class="it gl xok">' + esc(l[2]) + '</div><div class="mute xtr">' + esc(l[3]) + '</div></div></div>').join('') + '</div></div>' : '')
+  ) : '';
+  const railHtml = '<div class="urail u" style="animation-delay:.04s" aria-label="' + lv + ' ünite ilerlemesi">' + us.map((x, i) => '<a href="#unite-' + ukey(lv, x) + '" class="' + (i === idx ? 'on' : S.done[ukey(lv, x)] ? 'done' : '') + '" title="Ünite ' + x.num + ': ' + esc(x.title) + '" style="--i:' + i + '"></a>').join('') + '<span>' + u.num + ' / ' + us.length + '</span></div>';
   const quizHtml = () => {
     if (Q.i >= Q.qs.length) {
       const sc = Q.picks.filter((p, i) => p === Q.qs[i].correctIndex).length;
@@ -350,7 +408,7 @@ PAGES.unite = function unit(arg) {
   };
   const drawQuiz = () => { $('#quizBox').innerHTML = quizHtml(); };
   render(
-    '<div class="wrap" style="padding-top:clamp(40px,6vw,72px)"><nav aria-label="Konum" class="u" style="font-size:14px;color:var(--mute)"><a href="#mufredat">Müfredat</a> &nbsp;/&nbsp; ' + lv + ' &nbsp;/&nbsp; <span class="gl">Ünite ' + u.num + '</span> &nbsp;·&nbsp; ' + esc(stageName(u.stage)) + '</nav>' +
+    '<div class="wrap uhead" style="padding-top:clamp(40px,6vw,72px)"><span class="ughost" aria-hidden="true">' + u.num + '</span>' + railHtml + '<nav aria-label="Konum" class="u" style="font-size:14px;color:var(--mute)"><a href="#mufredat">Müfredat</a> &nbsp;/&nbsp; ' + lv + ' &nbsp;/&nbsp; <span class="gl">Ünite ' + u.num + '</span> &nbsp;·&nbsp; ' + esc(stageName(u.stage)) + '</nav>' +
     '<h1 class="h2 u" style="margin-top:20px;max-width:1000px;animation-delay:.08s">' + esc(u.title) + '</h1><p class="lead u" style="margin:20px 0 0;max-width:760px;animation-delay:.16s">' + esc(u.subtitle) + '</p>' +
     (S.done[key] ? '<div class="u" style="margin-top:20px;animation-delay:.2s"><span class="chip" style="border-color:rgba(127,216,166,.5);color:var(--ok)">✓ Bu üniteyi tamamladınız</span></div>' : '') + '</div>' +
     '<section class="wrap" style="padding-block:40px 110px"><div style="max-width:1080px;display:flex;flex-direction:column;gap:24px">' +
@@ -359,7 +417,7 @@ PAGES.unite = function unit(arg) {
     u.rows.map(r => '<tr>' + r.cells.map(c => '<td>' + esc(c) + '</td>').join('') + '<td class="act">' + (r.speakText ? sayBtn(r.speakText, 'sm') : '') + '</td></tr>').join('') + '</tbody></table></div>' +
     '<div class="grid g2"><div class="card rv"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px"><div class="eyebrow" style="color:var(--mute)">Örnek cümle</div>' + sayBtn(u.exampleDe) + '</div><p class="serif" style="margin:10px 0 8px;font-weight:300;font-size:25px;line-height:1.4">„' + esc(u.exampleDe) + '“</p><p style="margin:0;color:var(--mute)">' + esc(u.exampleTr) + '</p></div>' +
     '<div class="card rv" style="--d:.08s;background:linear-gradient(160deg,var(--gold),var(--gold2));border:0;color:var(--goldink)"><div style="font-size:13px;opacity:.75">Aklında kalsın</div><p style="margin:12px 0 0;font-size:17px;line-height:1.7">' + esc(u.remember) + '</p></div></div>' +
-    examplesHtml + mistakesHtml + vocabHtml +
+    extraHtml + examplesHtml + mistakesHtml + vocabHtml +
     (vids.length ? '<div class="rv"><h2 class="h3" style="margin:20px 0 16px">Bu üniteyle ilgili <span class="it gl">videolar</span></h2><div class="grid g3">' + vids.map(videoCard).join('') + '</div></div>' : '') +
     '<div class="card rv" style="background:var(--bg2);margin-top:20px"><h2 class="h3">Ünite <span class="it gl">alıştırması</span></h2><div id="quizBox" style="margin-top:20px"></div></div>' +
     '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-top:12px">' + (prev ? '<a class="btn" href="#unite-' + ukey(lv, prev) + '">← Ünite ' + prev.num + '</a>' : '<span></span>') +
